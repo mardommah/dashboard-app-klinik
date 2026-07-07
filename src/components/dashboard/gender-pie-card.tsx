@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ChartContainer, ChartTooltip, ChartTooltipContent  } from "@/components/ui/chart"
 import type {ChartConfig} from "@/components/ui/chart";
 import { ToggleLegend } from "@/components/dashboard/toggle-legend"
+import { renderPieValueLabel } from "@/components/dashboard/pie-value-label"
 import type { GenderRow } from "@/lib/queries/gender-poliklinik"
 
 const GENDER_LABEL: Record<GenderRow["jenis_kelamin"], string> = {
@@ -62,6 +63,8 @@ export function GenderPieCard({ data }: { data: GenderRow[] }) {
               nameKey="jenis_kelamin"
               innerRadius={40}
               strokeWidth={2}
+              label={renderPieValueLabel}
+              labelLine={false}
             >
               {visibleData.map((entry) => (
                 <Cell key={entry.jenis_kelamin} fill={`var(--color-${entry.jenis_kelamin})`} />

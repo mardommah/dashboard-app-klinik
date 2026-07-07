@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ChartContainer, ChartTooltip, ChartTooltipContent  } from "@/components/ui/chart"
 import type {ChartConfig} from "@/components/ui/chart";
 import { ToggleLegend } from "@/components/dashboard/toggle-legend"
+import { renderPieValueLabel } from "@/components/dashboard/pie-value-label"
 import type { FarmasiKategori } from "@/lib/queries/obat"
 
 const KATEGORI_LABEL: Record<FarmasiKategori["kategori"], string> = {
@@ -59,7 +60,15 @@ export function FarmasiPieCard({ data }: { data: FarmasiKategori[] }) {
         <ChartContainer config={chartConfig} className="mx-auto aspect-square h-56">
           <PieChart>
             <ChartTooltip content={<ChartTooltipContent nameKey="kategori" hideLabel />} />
-            <Pie data={visibleData} dataKey="jumlah_item" nameKey="kategori" innerRadius={40} strokeWidth={2}>
+            <Pie
+              data={visibleData}
+              dataKey="jumlah_item"
+              nameKey="kategori"
+              innerRadius={40}
+              strokeWidth={2}
+              label={renderPieValueLabel}
+              labelLine={false}
+            >
               {visibleData.map((entry) => (
                 <Cell key={entry.kategori} fill={`var(--color-${entry.kategori})`} />
               ))}

@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Bar, BarChart, CartesianGrid, XAxis } from "recharts"
+import { Bar, BarChart, CartesianGrid, LabelList, XAxis } from "recharts"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   ChartContainer,
@@ -95,7 +95,15 @@ export function StackedBarCard({
                 fill={`var(--color-${key})`}
                 radius={radius}
                 hide={hidden.has(key)}
-              />
+              >
+                <LabelList
+                  dataKey={key}
+                  position="center"
+                  fontSize={10}
+                  fill="white"
+                  formatter={(value: number) => (value > 0 ? value.toLocaleString("id-ID") : "")}
+                />
+              </Bar>
             ))}
           </BarChart>
         </ChartContainer>
