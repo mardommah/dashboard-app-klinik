@@ -1,4 +1,4 @@
-const TTL_MS = 60 * 60 * 1000 // 1 jam — dashboard refresh per jam
+const TTL_MS = 15 * 60 * 1000 // 15 menit — disamain ama interval cron refresh di start.js
 
 interface Entry<T> {
   value: T
