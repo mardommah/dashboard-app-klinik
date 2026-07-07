@@ -1,7 +1,7 @@
 import { join } from "node:path"
+import handler from "./dist/server/server.js"
 
 const clientDir = join(import.meta.dir, "dist/client")
-const { default: handler } = await import("./dist/server/server.js")
 
 const port = Number(process.env.PORT) || 3000
 
