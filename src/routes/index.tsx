@@ -35,35 +35,32 @@ function DashboardPage() {
       <DashboardHeader generatedAt={data.generatedAt} />
 
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-3">
-        <div className="flex flex-col gap-4">
-          <StackedBarCard
-            title="Pasien Poliklinik"
-            icon={<Stethoscope className="size-4" />}
-            data={pivotDailySeries(data.poliklinikTrend)}
-          />
-          <DiagnosaTable
-            title="Diagnosa Rawat Jalan"
-            icon={<Stethoscope className="size-4" />}
-            data={data.diagnosaRajal}
-          />
-        </div>
-        <div className="flex flex-col gap-4">
-          <StackedBarCard
-            title="Pasien Rawat Inap"
-            icon={<Bed className="size-4" />}
-            data={pivotDailySeries(data.ranapTrend)}
-          />
-          <DiagnosaTable
-            title="Diagnosa Rawat Inap"
-            icon={<Bed className="size-4" />}
-            data={data.diagnosaRanap}
-          />
-          <GenderPieCard data={data.gender} />
-        </div>
-        <div className="flex flex-col gap-4">
-          <DataHarianCard data={data.harian} />
-          <FarmasiPieCard data={data.farmasi} />
-        </div>
+        <StackedBarCard
+          title="Pasien Poliklinik"
+          icon={<Stethoscope className="size-4" />}
+          data={pivotDailySeries(data.poliklinikTrend)}
+        />
+        <StackedBarCard
+          title="Pasien Rawat Inap"
+          icon={<Bed className="size-4" />}
+          data={pivotDailySeries(data.ranapTrend)}
+        />
+        <DataHarianCard data={data.harian} />
+      </div>
+
+      <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <DiagnosaTable
+          title="Diagnosa Rawat Jalan"
+          icon={<Stethoscope className="size-4" />}
+          data={data.diagnosaRajal}
+        />
+        <DiagnosaTable
+          title="Diagnosa Rawat Inap"
+          icon={<Bed className="size-4" />}
+          data={data.diagnosaRanap}
+        />
+        <GenderPieCard data={data.gender} />
+        <FarmasiPieCard data={data.farmasi} />
       </div>
     </div>
   )

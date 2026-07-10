@@ -1,7 +1,5 @@
 import { Bed, CalendarClock, FlaskConical, Home, Scissors, Stethoscope, Syringe } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { CARA_BAYAR_LABEL } from "@/lib/kd-poli"
 import type { DataHarian } from "@/lib/queries/data-harian"
 
 const TILE_STYLE = {
@@ -25,7 +23,7 @@ function Tile({
   icon: React.ReactNode
   title: string
   total: number
-  children: React.ReactNode
+  children?: React.ReactNode
 }) {
   return (
     <div className={`flex flex-col gap-2 rounded-lg p-4 ${className}`}>
@@ -33,7 +31,7 @@ function Tile({
         {icon}
         {title}: {total.toLocaleString("id-ID")}
       </div>
-      <div className="flex flex-wrap gap-1.5">{children}</div>
+      {children ? <div className="flex flex-wrap gap-1.5">{children}</div> : null}
     </div>
   )
 }
@@ -48,81 +46,39 @@ export function DataHarianCard({ data }: { data: DataHarian }) {
         </CardTitle>
       </CardHeader>
       <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Tile className={TILE_STYLE.ranap} icon={<Bed className="size-4" />} title="Rawat Inap" total={data.ranap.total}>
-          {data.ranap.breakdown.map((b) => (
-            <Badge key={b.kategori_bayar} variant="secondary">
-              {CARA_BAYAR_LABEL[b.kategori_bayar]} {b.jumlah}
-            </Badge>
-          ))}
-        </Tile>
+        <Tile className={TILE_STYLE.ranap} icon={<Bed className="size-4" />} title="Rawat Inap" total={data.ranap.total} />
 
-        <Tile className={TILE_STYLE.igd} icon={<Stethoscope className="size-4" />} title="IGD" total={data.igd.total}>
-          {data.igd.breakdown.map((b) => (
-            <Badge key={b.status} variant="secondary">
-              {b.status} {b.jumlah}
-            </Badge>
-          ))}
-        </Tile>
+        <Tile className={TILE_STYLE.igd} icon={<Stethoscope className="size-4" />} title="IGD" total={data.igd.total} />
 
         <Tile
           className={TILE_STYLE.poliklinik}
           icon={<Stethoscope className="size-4" />}
           title="Poliklinik"
           total={data.poliklinik.total}
-        >
-          {data.poliklinik.breakdown.map((b) => (
-            <Badge key={b.kategori_bayar} variant="secondary">
-              {CARA_BAYAR_LABEL[b.kategori_bayar]} {b.jumlah}
-            </Badge>
-          ))}
-        </Tile>
+        />
 
-        <Tile className={TILE_STYLE.operasi} icon={<Scissors className="size-4" />} title="Operasi" total={data.operasi.total}>
-          {data.operasi.breakdown.map((b) => (
-            <Badge key={b.kategori_bayar} variant="secondary">
-              {CARA_BAYAR_LABEL[b.kategori_bayar]} {b.jumlah}
-            </Badge>
-          ))}
-        </Tile>
+        <Tile className={TILE_STYLE.operasi} icon={<Scissors className="size-4" />} title="Operasi" total={data.operasi.total} />
 
         <Tile
           className={TILE_STYLE.laboratorium}
           icon={<FlaskConical className="size-4" />}
           title="Laboratorium"
           total={data.laboratorium.total}
-        >
-          {data.laboratorium.breakdown.map((b) => (
-            <Badge key={b.kategori_bayar} variant="secondary">
-              {CARA_BAYAR_LABEL[b.kategori_bayar]} {b.jumlah}
-            </Badge>
-          ))}
-        </Tile>
+        />
 
         <Tile
           className={TILE_STYLE.homecare}
           icon={<Home className="size-4" />}
           title="Homecare"
           total={data.homecare.total}
-        >
-          {data.homecare.breakdown.map((b) => (
-            <Badge key={b.kategori_bayar} variant="secondary">
-              {CARA_BAYAR_LABEL[b.kategori_bayar]} {b.jumlah}
-            </Badge>
-          ))}
-        </Tile>
+        />
 
         <Tile
           className={TILE_STYLE.vaksin}
           icon={<Syringe className="size-4" />}
           title="Vaksin"
           total={data.vaksin.total}
-        >
-          {data.vaksin.breakdown.map((b) => (
-            <Badge key={b.kategori_bayar} variant="secondary">
-              {CARA_BAYAR_LABEL[b.kategori_bayar]} {b.jumlah}
-            </Badge>
-          ))}
-        </Tile>
+        />
       </CardContent>
     </Card>
   )
