@@ -194,7 +194,7 @@ function AnalisisPage() {
             />
           </Field>
           {isHorizontal ? (
-            <Field label="Rentang" asDiv>
+            <Field label="Rentang" className="order-last" asDiv>
               <div className="flex items-center gap-2">
                 <Segmented
                   value={rangeUnit}
@@ -307,8 +307,8 @@ function AnalisisPage() {
               </select>
             </Field>
           )}
-          {/* baris sendiri: poli & dokter sama lebar */}
-          <div className="grid w-full grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+          {/* poli & dokter mengisi sisa baris pertama; rentang + pilih cepat turun ke baris kedua */}
+          <div className="grid w-full grid-cols-1 gap-x-4 gap-y-3 sm:w-auto sm:min-w-[28rem] sm:flex-1 sm:grid-cols-2">
             <Field label="Poli" asDiv>
               <SearchSelect
                 ariaLabel="Filter poli"
@@ -333,31 +333,31 @@ function AnalisisPage() {
               />
             </Field>
           </div>
+          {isHorizontal && (
+            <div className="order-last flex min-h-9 flex-wrap items-center gap-1.5 sm:border-l sm:pl-4">
+              <span className="mr-1 text-xs font-medium text-muted-foreground">
+                Pilih cepat:
+              </span>
+              {presets.map((p) => (
+                <button
+                  key={p.label}
+                  type="button"
+                  onClick={() => {
+                    setFrom(p.range[0])
+                    setTo(p.range[1])
+                  }}
+                  className={cn(
+                    "rounded-full border px-2.5 py-0.5 text-xs hover:bg-muted",
+                    presetActive(p.range) &&
+                      "border-primary bg-primary text-primary-foreground hover:bg-primary"
+                  )}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
-        {isHorizontal && (
-          <div className="flex flex-wrap items-center gap-1.5 border-t pt-3">
-            <span className="mr-1 text-xs font-medium text-muted-foreground">
-              Pilih cepat:
-            </span>
-            {presets.map((p) => (
-              <button
-                key={p.label}
-                type="button"
-                onClick={() => {
-                  setFrom(p.range[0])
-                  setTo(p.range[1])
-                }}
-                className={cn(
-                  "rounded-full border px-2.5 py-0.5 text-xs hover:bg-muted",
-                  presetActive(p.range) &&
-                    "border-primary bg-primary text-primary-foreground hover:bg-primary"
-                )}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-        )}
       </div>
 
       {view && !loading && !error ? (

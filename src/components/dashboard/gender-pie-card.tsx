@@ -2,10 +2,14 @@ import { useState } from "react"
 import { Users } from "lucide-react"
 import { Cell, Pie, PieChart } from "recharts"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { ChartContainer, ChartTooltip, ChartTooltipContent  } from "@/components/ui/chart"
-import type {ChartConfig} from "@/components/ui/chart";
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+} from "@/components/ui/chart"
+import type { ChartConfig } from "@/components/ui/chart"
 import { ToggleLegend } from "@/components/dashboard/toggle-legend"
-import { renderPieValueLabel } from "@/components/dashboard/pie-value-label"
+import { pieCenter, pieLabel, pieLook } from "@/components/pie-parts"
 import type { GenderRow } from "@/lib/queries/gender-poliklinik"
 
 const GENDER_LABEL: Record<GenderRow["jenis_kelamin"], string> = {
@@ -32,6 +36,7 @@ export function GenderPieCard({ data }: { data: GenderRow[] }) {
   const [hidden, setHidden] = useState<Set<string>>(new Set())
   const total = data.reduce((acc, d) => acc + d.jumlah, 0)
   const visibleData = data.filter((d) => !hidden.has(d.jenis_kelamin))
+  const visibleTotal = visibleData.reduce((acc, d) => acc + d.jumlah, 0)
 
   function toggle(key: string) {
     setHidden((prev) => {
@@ -54,21 +59,32 @@ export function GenderPieCard({ data }: { data: GenderRow[] }) {
         </p>
       </CardHeader>
       <CardContent>
-        <ChartContainer config={chartConfig} className="mx-auto aspect-square h-56">
+        <ChartContainer
+          config={chartConfig}
+          className="mx-auto aspect-square h-64"
+        >
           <PieChart>
-            <ChartTooltip content={<ChartTooltipContent nameKey="jenis_kelamin" hideLabel />} />
+            <ChartTooltip
+              content={
+                <ChartTooltipContent nameKey="jenis_kelamin" hideLabel />
+              }
+            />
             <Pie
               data={visibleData}
               dataKey="jumlah"
               nameKey="jenis_kelamin"
-              innerRadius={40}
-              strokeWidth={2}
-              label={renderPieValueLabel}
-              labelLine={false}
+              {...pieLook}
+              innerRadius="42%"
+              outerRadius="62%"
+              label={pieLabel(visibleTotal)}
             >
               {visibleData.map((entry) => (
-                <Cell key={entry.jenis_kelamin} fill={`var(--color-${entry.jenis_kelamin})`} />
+                <Cell
+                  key={entry.jenis_kelamin}
+                  fill={`var(--color-${entry.jenis_kelamin})`}
+                />
               ))}
+              {pieCenter(visibleTotal, "pasien")}
             </Pie>
           </PieChart>
         </ChartContainer>

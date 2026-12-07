@@ -51,7 +51,19 @@ function RankRow({
       >
         {line.label}
       </span>
-      <SplitBar total={line.total} max={max} />
+      <div className="flex flex-col gap-0.5">
+        <SplitBar total={line.total} max={max} />
+        <span className="flex gap-2 text-[11px] leading-none text-muted-foreground tabular-nums">
+          <span>
+            <span className="font-medium text-(--chart-bpjs)">BPJS</span>{" "}
+            {fmt(line.total.BPJS)}
+          </span>
+          <span>
+            <span className="font-medium text-(--chart-umum)">Umum</span>{" "}
+            {fmt(line.total.UMUM)}
+          </span>
+        </span>
+      </div>
       <span className="text-right tabular-nums">
         <span className="font-semibold">{fmt(t)}</span>
         <span className="ml-1 text-xs text-muted-foreground">
@@ -125,9 +137,6 @@ export function PoliRanking({
               </button>
               {isOpen && (
                 <div className="mb-2 ml-5 flex flex-col gap-1.5 border-l pl-3 text-sm">
-                  <p className="text-xs text-muted-foreground">
-                    BPJS {fmt(g.total.BPJS)} · Umum {fmt(g.total.UMUM)}
-                  </p>
                   {dokter.map((d) => (
                     <RankRow
                       key={d.label}

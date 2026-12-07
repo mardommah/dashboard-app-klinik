@@ -1,3 +1,4 @@
+import { pieCenter, pieLabel, pieLook } from "@/components/pie-parts"
 import {
   Area,
   Bar,
@@ -19,7 +20,7 @@ import {
   ChartTooltipContent,
 } from "@/components/ui/chart"
 import type { ChartConfig } from "@/components/ui/chart"
-import { fmt, pct, fmtPct } from "@/components/analisis/format"
+import { fmt } from "@/components/analisis/format"
 import type { ChartType } from "@/components/analisis/chart-controls"
 import {
   makeLabelResolver,
@@ -67,17 +68,13 @@ export function SeriesChart({
             data={totals}
             dataKey="value"
             nameKey="key"
-            innerRadius="50%"
-            outerRadius="80%"
-            paddingAngle={1}
-            label={({ value }) =>
-              grand ? fmtPct(pct(Number(value), grand)) : ""
-            }
-            labelLine={false}
+            {...pieLook}
+            label={pieLabel(grand)}
           >
             {totals.map((t) => (
               <PieCell key={t.key} fill={`var(--color-${t.key})`} />
             ))}
+            {pieCenter(grand, "total")}
           </Pie>
           <ChartLegend content={<ChartLegendContent nameKey="key" />} />
         </PieChart>

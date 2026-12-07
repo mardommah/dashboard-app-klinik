@@ -31,6 +31,7 @@ import {
   TrendToggle,
 } from "@/components/analisis/chart-controls"
 import { InsightBox } from "@/components/analisis/insight-box"
+import { pieCenter, pieLabel, pieLook } from "@/components/pie-parts"
 import { ChartDialog } from "@/components/analisis/chart-dialog"
 import {
   makeLabelResolver,
@@ -205,19 +206,16 @@ function AgeChart({
             data={pieData}
             dataKey="value"
             nameKey="key"
-            innerRadius="45%"
-            outerRadius="75%"
-            paddingAngle={1}
-            label={({ value }) =>
-              grand && Number(value) / grand >= 0.03
-                ? fmtPct(pct(Number(value), grand))
-                : ""
-            }
-            labelLine={false}
+            {...pieLook}
+            label={pieLabel(grand, {
+              nameOf: (d) => d.kelompok,
+              minShare: 0.03,
+            })}
           >
             {pieData.map((d) => (
               <PieCell key={d.key} fill={`var(--color-${d.key})`} />
             ))}
+            {pieCenter(grand, "kunjungan")}
           </Pie>
           <ChartLegend content={<ChartLegendContent nameKey="key" />} />
         </PieChart>
@@ -273,12 +271,26 @@ function AgeChart({
             >
               <LabelList
                 dataKey={k}
-                position={k === "L" ? "left" : "right"}
-                fontSize={11}
-                className="fill-foreground"
-                formatter={(v) =>
-                  Number(v) !== 0 ? fmt(Math.abs(Number(v))) : ""
-                }
+                // bar L bernilai negatif: posisi bawaan recharts salah, hitung ujung bar sendiri
+                content={({ x, y, width, height, value }) => {
+                  const v = Math.abs(Number(value))
+                  if (!v) return null
+                  const [bx, bw, by, bh] = [x, width, y, height].map(Number)
+                  const left = Math.min(bx, bx + bw)
+                  const right = Math.max(bx, bx + bw)
+                  return (
+                    <text
+                      x={k === "L" ? left - 4 : right + 4}
+                      y={by + bh / 2}
+                      textAnchor={k === "L" ? "end" : "start"}
+                      dominantBaseline="central"
+                      fontSize={11}
+                      className="fill-foreground"
+                    >
+                      {fmt(v)}
+                    </text>
+                  )
+                }}
               />
             </Bar>
           ))}

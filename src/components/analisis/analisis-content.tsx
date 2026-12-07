@@ -181,7 +181,7 @@ export function AnalisisContent({
             rows={extra.umurGender}
             insight={ageInsight(extra.umurGender)}
           />
-          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
+          <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
             <TopListCard
               title="Top 10 Diagnosa Rawat Jalan"
               items={extra.diagnosaRajal}
@@ -199,12 +199,24 @@ export function AnalisisContent({
               color="var(--chart-inhealth)"
             />
             <TopListCard
-              title="Top 10 Obat Keluar"
-              items={extra.obat}
-              insight={topListInsight(extra.obat, "item")}
+              title="Top 10 Obat Resep"
+              items={extra.obatResep}
+              insight={topListInsight(extra.obatResep, "item")}
               columns={columns}
-              unit="item obat (resep + jual bebas)"
+              unit="item obat (resep dokter)"
               color="var(--chart-umum)"
+            />
+            <TopListCard
+              title="Top 10 Obat Jual Bebas"
+              items={extra.obatJual}
+              insight={topListInsight(extra.obatJual, "item")}
+              columns={columns}
+              unit={
+                scope === "Semua poli"
+                  ? "item obat (jual bebas)"
+                  : "item obat (jual bebas, tidak terikat poli/dokter)"
+              }
+              color="var(--chart-asuransi-lain)"
             />
           </div>
         </>
@@ -274,7 +286,10 @@ function PivotView({
     <TopScrollTable>
       <TableHeader className="sticky top-0 z-20 bg-muted shadow-[0_1px_0_var(--border)] [&_th]:h-9 [&_th]:font-semibold [&_th]:tracking-wide">
         <TableRow>
-          <TableHead rowSpan={2} className="sticky left-0 z-30 min-w-48 bg-muted">
+          <TableHead
+            rowSpan={2}
+            className="sticky left-0 z-30 min-w-48 bg-muted"
+          >
             NAMA POLI
           </TableHead>
           {allColumns.map((c) => (
@@ -288,10 +303,16 @@ function PivotView({
         </TableRow>
         <TableRow>
           {allColumns.flatMap((c) => [
-            <TableHead key={`${c}-b`} className="border-l text-right text-[var(--chart-bpjs)]">
+            <TableHead
+              key={`${c}-b`}
+              className="border-l text-right text-[var(--chart-bpjs)]"
+            >
               BPJS
             </TableHead>,
-            <TableHead key={`${c}-u`} className="text-right text-[var(--chart-umum)]">
+            <TableHead
+              key={`${c}-u`}
+              className="text-right text-[var(--chart-umum)]"
+            >
               UMUM
             </TableHead>,
           ])}
@@ -367,7 +388,7 @@ function TopScrollTable({ children }: { children: React.ReactNode }) {
       <div
         ref={boxRef}
         onScroll={() => sync(boxRef.current, topRef.current)}
-        className="max-h-[70vh] overflow-auto rounded-lg border [scrollbar-width:thin]"
+        className="max-h-[70vh] [scrollbar-width:thin] overflow-auto rounded-lg border"
       >
         <table
           ref={tableRef}

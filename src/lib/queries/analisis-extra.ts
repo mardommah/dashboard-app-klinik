@@ -87,44 +87,46 @@ export async function diagnosaPerRange(
   )
 }
 
-/** Obat keluar (resep dokter + jual bebas) per rentang, satuan = jumlah item.
- * Jual bebas tidak terikat poli/dokter, jadi hanya ikut dihitung kalau filter poli/dokter kosong. */
+/** Obat keluar per rentang, satuan = jumlah item. sumber "resep" = resep dokter (ikut filter poli/dokter),
+ * "jual" = jual bebas (tidak terikat poli/dokter, jadi kosong kalau filter poli/dokter diisi). */
 export async function obatPerRange(
+  sumber: "resep" | "jual",
   ranges: DateRange[],
   f: AnalisisFilter
 ): Promise<CountRow[]> {
-  const cResep = rangeCase("detail_pemberian_obat.tgl_perawatan", ranges)
-  const cJual = rangeCase("penjualan.tgl_jual", ranges)
-  const s = scopeSql(f)
   const bounds = outerBounds(ranges)
-  const withJual = !f.poli && !f.dokter
+  if (sumber === "resep") {
+    const c = rangeCase("detail_pemberian_obat.tgl_perawatan", ranges)
+    const s = scopeSql(f)
+    return query<CountRow>(
+      `select x.idx, databarang.kode_brng as kode, databarang.nama_brng as nama, sum(x.jml) as jumlah
+       from (
+         select ${c.sql} as idx, detail_pemberian_obat.kode_brng, detail_pemberian_obat.jml
+         from detail_pemberian_obat
+         inner join reg_periksa on detail_pemberian_obat.no_rawat = reg_periksa.no_rawat
+         where detail_pemberian_obat.tgl_perawatan between ? and ? ${s.sql}
+       ) x
+       inner join databarang on x.kode_brng = databarang.kode_brng
+       where x.idx is not null
+       group by x.idx, kode, nama`,
+      [...c.params, ...bounds, ...s.params]
+    )
+  }
+  if (f.poli || f.dokter) return []
+  const c = rangeCase("penjualan.tgl_jual", ranges)
   return query<CountRow>(
     `select x.idx, databarang.kode_brng as kode, databarang.nama_brng as nama, sum(x.jml) as jumlah
      from (
-       select ${cResep.sql} as idx, detail_pemberian_obat.kode_brng, detail_pemberian_obat.jml
-       from detail_pemberian_obat
-       inner join reg_periksa on detail_pemberian_obat.no_rawat = reg_periksa.no_rawat
-       where detail_pemberian_obat.tgl_perawatan between ? and ? ${s.sql}
-       ${
-         withJual
-           ? `union all
-       select ${cJual.sql}, detailjual.kode_brng, detailjual.jumlah
+       select ${c.sql} as idx, detailjual.kode_brng, detailjual.jumlah as jml
        from penjualan
        inner join detailjual on penjualan.nota_jual = detailjual.nota_jual
        where penjualan.jns_jual = 'Jual Bebas'
-         and penjualan.tgl_jual between ? and ?`
-           : ""
-       }
+         and penjualan.tgl_jual between ? and ?
      ) x
      inner join databarang on x.kode_brng = databarang.kode_brng
      where x.idx is not null
      group by x.idx, kode, nama`,
-    [
-      ...cResep.params,
-      ...bounds,
-      ...s.params,
-      ...(withJual ? [...cJual.params, ...bounds] : []),
-    ]
+    [...c.params, ...bounds]
   )
 }
 

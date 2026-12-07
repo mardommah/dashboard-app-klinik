@@ -77,16 +77,25 @@ export const getAnalisisRange = createServerFn({ method: "GET" })
           extra: null,
         }
       }
-      const [kunjungan, gender, umur, rajal, ranap, obat, farmasi] =
-        await Promise.all([
-          kunjunganPerRange(data.ranges, data),
-          genderPerRange(data.ranges, data),
-          umurGenderPerRange(data.ranges, data),
-          diagnosaPerRange("Ralan", data.ranges, data),
-          diagnosaPerRange("Ranap", data.ranges, data),
-          obatPerRange(data.ranges, data),
-          farmasiPerRange(data.ranges, data),
-        ])
+      const [
+        kunjungan,
+        gender,
+        umur,
+        rajal,
+        ranap,
+        obatResep,
+        obatJual,
+        farmasi,
+      ] = await Promise.all([
+        kunjunganPerRange(data.ranges, data),
+        genderPerRange(data.ranges, data),
+        umurGenderPerRange(data.ranges, data),
+        diagnosaPerRange("Ralan", data.ranges, data),
+        diagnosaPerRange("Ranap", data.ranges, data),
+        obatPerRange("resep", data.ranges, data),
+        obatPerRange("jual", data.ranges, data),
+        farmasiPerRange(data.ranges, data),
+      ])
       return {
         kunjungan,
         extra: {
@@ -94,7 +103,8 @@ export const getAnalisisRange = createServerFn({ method: "GET" })
           umurGender: umur,
           diagnosaRajal: topN(rajal, n, FULL_LIST_LIMIT),
           diagnosaRanap: topN(ranap, n, FULL_LIST_LIMIT),
-          obat: topN(obat, n, FULL_LIST_LIMIT),
+          obatResep: topN(obatResep, n, FULL_LIST_LIMIT),
+          obatJual: topN(obatJual, n, FULL_LIST_LIMIT),
           farmasi: topN(farmasi, n, 4),
         },
       }

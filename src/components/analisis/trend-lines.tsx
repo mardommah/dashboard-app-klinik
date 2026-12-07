@@ -11,8 +11,11 @@ const MAX_LABELED_POINTS = 16 // lebih dari ini, label ditampilkan berselang
  * terlalu dekat, label digeser ke atas (atau ke bawah kalau mentok di atas). Dibuat ulang tiap render. */
 export function makeLabelResolver(pointCount: number) {
   const step = Math.ceil(pointCount / MAX_LABELED_POINTS)
-  // index titik -> (seri -> posisi y label)
-  const placed = new Map<number, Map<string, number>>()
+  // index titik -> (seri -> posisi y label & titik)
+  const placed = new Map<
+    number,
+    Map<string, { label: number; point: number }>
+  >()
 
   return (seriesKey: string) =>
     function ValueLabel(props: {
@@ -29,24 +32,27 @@ export function makeLabelResolver(pointCount: number) {
         return null
       if (index % step !== 0 && index !== pointCount - 1) return null
 
-      const atPoint = placed.get(index) ?? new Map<string, number>()
+      const atPoint =
+        placed.get(index) ?? new Map<string, { label: number; point: number }>()
       placed.set(index, atPoint)
       const others = [...atPoint.entries()]
         .filter(([k]) => k !== seriesKey)
         .map(([, v]) => v)
       const clash = (cy: number) =>
-        others.some((o) => Math.abs(o - cy) < LABEL_GAP)
+        others.some((o) => Math.abs(o.label - cy) < LABEL_GAP)
 
+      const MAX_SHIFT = 6
       let labelY = y - 8
-      for (let i = 0; i < others.length && clash(labelY); i++)
-        labelY -= LABEL_GAP
-      if (labelY < 10) {
-        // Mentok di atas area diagram: taruh di bawah titik.
+      // Bentrok dgn label seri lain & titik ini lebih rendah: label ke bawah titik, bukan ditumpuk ke atas.
+      const goDown = clash(labelY) && others.some((o) => o.point < y)
+      if (!goDown)
+        for (let i = 0; i < MAX_SHIFT && clash(labelY); i++) labelY -= LABEL_GAP
+      if (goDown || labelY < 10) {
+        // Mentok di atas area diagram (atau titik lebih rendah): taruh di bawah titik.
         labelY = y + 16
-        for (let i = 0; i < others.length && clash(labelY); i++)
-          labelY += LABEL_GAP
+        for (let i = 0; i < MAX_SHIFT && clash(labelY); i++) labelY += LABEL_GAP
       }
-      atPoint.set(seriesKey, labelY)
+      atPoint.set(seriesKey, { label: labelY, point: y })
 
       return (
         <text
