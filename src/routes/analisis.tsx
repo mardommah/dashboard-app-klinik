@@ -5,7 +5,7 @@ import {
   redirect,
   useRouter,
 } from "@tanstack/react-router"
-import { AlertTriangle, LogOut } from "lucide-react"
+import { AlertTriangle, LayoutDashboard, LogOut, UserRound } from "lucide-react"
 import { getCurrentUser, logout } from "@/lib/auth"
 import { getAnalisisOptions } from "@/lib/analisis-data"
 import {
@@ -146,15 +146,19 @@ function AnalisisPage() {
     <div className="flex w-full flex-col gap-4 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-gradient-to-r from-primary to-primary/70 px-6 py-4 text-primary-foreground">
         <div className="text-lg font-semibold">Analisis Kunjungan Klinik</div>
-        <div className="flex items-center gap-3 text-sm">
-          <Link to="/" className="underline-offset-4 hover:underline">
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <Link to="/" className="flex items-center gap-1.5 rounded-md bg-white/15 px-3 py-1.5 font-medium ring-1 ring-white/25 transition-colors hover:bg-white/25">
+            <LayoutDashboard className="size-4" />
             Dashboard
           </Link>
-          <span className="opacity-90">{user}</span>
-          <ThemeToggle />
+          <span className="flex items-center gap-1.5 px-2 opacity-90">
+            <UserRound className="size-4" />
+            {user}
+          </span>
+          <ThemeToggle className="ring-1 ring-white/25" />
           <button
             onClick={onLogout}
-            className="flex items-center gap-1 hover:underline"
+            className="flex items-center gap-1.5 rounded-md bg-white/15 px-3 py-1.5 font-medium ring-1 ring-white/25 transition-colors hover:bg-white/25"
           >
             <LogOut className="size-4" />
             Keluar
@@ -300,7 +304,7 @@ function AnalisisPage() {
               </select>
             </Field>
           )}
-          <Field label="Poli" className="min-w-48 flex-1" asDiv>
+          <Field label="Poli" className="w-56" asDiv>
             <SearchSelect
               ariaLabel="Filter poli"
               value={poli}
@@ -313,7 +317,7 @@ function AnalisisPage() {
               }}
             />
           </Field>
-          <Field label="Dokter" className="min-w-48 flex-1" asDiv>
+          <Field label="Dokter" className="w-56" asDiv>
             <SearchSelect
               ariaLabel="Filter dokter"
               value={dokter}

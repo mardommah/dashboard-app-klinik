@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react"
 import { ChevronDown, Download } from "lucide-react"
 import type { getAnalisisRange } from "@/lib/analisis-data"
 import { fullColumnLabel, pctChange, totalOf } from "@/lib/analisis"
@@ -10,7 +11,6 @@ import { StackChart } from "@/components/analisis/stack-chart"
 import { TopListCard } from "@/components/analisis/top-list-card"
 import { TrendChart } from "@/components/analisis/trend-chart"
 import {
-  Table,
   TableBody,
   TableCell,
   TableFooter,
@@ -264,10 +264,10 @@ function PivotView({
   }
   const allColumns = [...columns, "TOTAL"]
   return (
-    <Table className="text-xs">
-      <TableHeader>
+    <TopScrollTable>
+      <TableHeader className="sticky top-0 z-20 bg-muted shadow-[0_1px_0_var(--border)] [&_th]:h-9 [&_th]:font-semibold [&_th]:tracking-wide">
         <TableRow>
-          <TableHead rowSpan={2} className="sticky left-0 bg-card">
+          <TableHead rowSpan={2} className="sticky left-0 z-30 min-w-48 bg-muted">
             NAMA POLI
           </TableHead>
           {allColumns.map((c) => (
@@ -281,10 +281,10 @@ function PivotView({
         </TableRow>
         <TableRow>
           {allColumns.flatMap((c) => [
-            <TableHead key={`${c}-b`} className="border-l text-right">
+            <TableHead key={`${c}-b`} className="border-l text-right text-[var(--chart-bpjs)]">
               BPJS
             </TableHead>,
-            <TableHead key={`${c}-u`} className="text-right">
+            <TableHead key={`${c}-u`} className="text-right text-[var(--chart-umum)]">
               UMUM
             </TableHead>,
           ])}
@@ -295,17 +295,68 @@ function PivotView({
           <PivotRow
             key={g.label}
             line={g}
-            className="bg-muted/50 font-semibold"
+            className="bg-secondary font-semibold [&>td:first-child]:border-l-2 [&>td:first-child]:border-l-primary"
           />,
           ...g.dokter.map((d) => (
-            <PivotRow key={`${g.label}/${d.label}`} line={d} indent />
+            <PivotRow
+              key={`${g.label}/${d.label}`}
+              line={d}
+              indent
+              className="bg-card even:bg-muted/30 hover:bg-accent"
+            />
           )),
         ])}
       </TableBody>
-      <TableFooter>
-        <PivotRow line={table.grandTotal} className="font-semibold" />
+      <TableFooter className="sticky bottom-0 z-20 shadow-[0_-1px_0_var(--border)]">
+        <PivotRow
+          line={table.grandTotal}
+          className="bg-primary font-bold text-primary-foreground hover:bg-primary"
+        />
       </TableFooter>
-    </Table>
+    </TopScrollTable>
+  )
+}
+
+/** Tabel dalam kotak scroll (header sticky) + scrollbar horizontal di atas, disinkronkan dengan kotak bawah. */
+function TopScrollTable({ children }: { children: React.ReactNode }) {
+  const topRef = useRef<HTMLDivElement>(null)
+  const boxRef = useRef<HTMLDivElement>(null)
+  const tableRef = useRef<HTMLTableElement>(null)
+  const [width, setWidth] = useState(0)
+
+  useEffect(() => {
+    const t = tableRef.current
+    if (!t) return
+    const ro = new ResizeObserver(() => setWidth(t.scrollWidth))
+    ro.observe(t)
+    return () => ro.disconnect()
+  }, [])
+
+  const sync = (from: HTMLDivElement | null, to: HTMLDivElement | null) => {
+    if (from && to && to.scrollLeft !== from.scrollLeft)
+      to.scrollLeft = from.scrollLeft
+  }
+
+  return (
+    <>
+      <div
+        ref={topRef}
+        onScroll={() => sync(topRef.current, boxRef.current)}
+        className="overflow-x-auto overflow-y-hidden"
+        aria-hidden
+      >
+        <div style={{ width, height: 1 }} />
+      </div>
+      <div
+        ref={boxRef}
+        onScroll={() => sync(boxRef.current, topRef.current)}
+        className="max-h-[70vh] overflow-auto rounded-lg border [scrollbar-width:thin]"
+      >
+        <table ref={tableRef} className="w-full caption-bottom text-xs">
+          {children}
+        </table>
+      </div>
+    </>
   )
 }
 
@@ -336,7 +387,7 @@ function PivotRow({
           {c.UMUM}
         </TableCell>,
       ])}
-      <TableCell className="border-l text-right font-semibold tabular-nums">
+      <TableCell className="border-l bg-muted/40 text-right font-semibold tabular-nums">
         {line.total.BPJS + line.total.UMUM}
       </TableCell>
     </TableRow>

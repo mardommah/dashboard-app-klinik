@@ -24,12 +24,12 @@ export function DashboardHeader({ generatedAt }: { generatedAt: string }) {
         </div>
         <Link
           to="/analisis"
-          className="flex items-center gap-1.5 underline-offset-4 hover:underline"
+          className="flex items-center gap-1.5 rounded-md bg-white/15 px-3 py-1.5 font-medium ring-1 ring-white/25 transition-colors hover:bg-white/25"
         >
           <LineChart className="size-4" />
           Analisis
         </Link>
-        <ThemeToggle />
+        <ThemeToggle className="ring-1 ring-white/25" />
       </div>
     </div>
   )
