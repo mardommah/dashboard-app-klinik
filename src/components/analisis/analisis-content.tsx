@@ -255,6 +255,13 @@ function PivotView({
   table: PivotTable
   columns: string[]
 }) {
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
+  const toggle = (label: string) =>
+    setCollapsed((prev) => {
+      const next = new Set(prev)
+      if (!next.delete(label)) next.add(label)
+      return next
+    })
   if (table.groups.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
@@ -295,9 +302,11 @@ function PivotView({
           <PivotRow
             key={g.label}
             line={g}
+            open={!collapsed.has(g.label)}
+            onToggle={() => toggle(g.label)}
             className="bg-secondary font-semibold [&>td:first-child]:border-l-2 [&>td:first-child]:border-l-primary"
           />,
-          ...g.dokter.map((d) => (
+          ...(collapsed.has(g.label) ? [] : g.dokter).map((d) => (
             <PivotRow
               key={`${g.label}/${d.label}`}
               line={d}
@@ -364,10 +373,14 @@ function PivotRow({
   line,
   indent,
   className,
+  open,
+  onToggle,
 }: {
   line: PivotLine
   indent?: boolean
   className?: string
+  open?: boolean
+  onToggle?: () => void
 }) {
   return (
     <TableRow className={className}>
@@ -377,7 +390,24 @@ function PivotRow({
           indent && "pl-6 text-muted-foreground"
         )}
       >
-        {line.label}
+        {onToggle ? (
+          <button
+            type="button"
+            onClick={onToggle}
+            aria-expanded={open}
+            className="flex items-center gap-1.5 text-left"
+          >
+            <ChevronDown
+              className={cn(
+                "size-3.5 shrink-0 transition-transform",
+                !open && "-rotate-90"
+              )}
+            />
+            {line.label}
+          </button>
+        ) : (
+          line.label
+        )}
       </TableCell>
       {[...line.cells, line.total].flatMap((c, i) => [
         <TableCell key={`${i}-b`} className="border-l text-right tabular-nums">
