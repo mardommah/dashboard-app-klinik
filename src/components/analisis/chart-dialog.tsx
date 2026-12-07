@@ -6,10 +6,12 @@ export function ChartDialog({
   title,
   render,
   footer,
+  controls,
 }: {
   title: string
   render: (className: string) => React.ReactNode
   footer?: React.ReactNode
+  controls?: React.ReactNode // toggle jenis diagram/tren, tampil juga di popup
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   // Diagram baru dirender saat popup terbuka supaya ukurannya terbaca benar.
@@ -36,6 +38,7 @@ export function ChartDialog({
       >
         <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
           <h2 className="font-semibold">{title}</h2>
+          <div className="ml-auto flex items-center gap-1.5">{controls}</div>
           <button
             type="button"
             onClick={() => ref.current?.close()}

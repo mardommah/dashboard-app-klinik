@@ -73,6 +73,20 @@ export function AgeGenderChart({
     data[0]
   )
 
+  const controls = (
+    <>
+      <TrendToggle
+        on={showTrend}
+        onChange={setShowTrend}
+        disabled={type === "pie" || type === "pyramid"}
+      />
+      <ChartTypeToggle
+        value={type}
+        onChange={setType}
+        types={["bar", "pyramid", "line", "pie"]}
+      />
+    </>
+  )
   return (
     <Card>
       <CardHeader className="flex items-center justify-between gap-2">
@@ -80,17 +94,9 @@ export function AgeGenderChart({
           Pasien per Kelompok Umur & Gender
         </CardTitle>
         <div className="flex items-center gap-1.5">
-          <TrendToggle
-            on={showTrend}
-            onChange={setShowTrend}
-            disabled={type === "pie" || type === "pyramid"}
-          />
-          <ChartTypeToggle
-            value={type}
-            onChange={setType}
-            types={["bar", "pyramid", "line", "pie"]}
-          />
+          {controls}
           <ChartDialog
+            controls={controls}
             title="Pasien per Kelompok Umur & Gender"
             render={(cls) => (
               <AgeChart
