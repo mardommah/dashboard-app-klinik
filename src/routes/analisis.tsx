@@ -147,7 +147,10 @@ function AnalisisPage() {
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-gradient-to-r from-primary to-primary/70 px-6 py-4 text-primary-foreground">
         <div className="text-lg font-semibold">Analisis Kunjungan Klinik</div>
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <Link to="/" className="flex items-center gap-1.5 rounded-md bg-white/15 px-3 py-1.5 font-medium ring-1 ring-white/25 transition-colors hover:bg-white/25">
+          <Link
+            to="/"
+            className="flex items-center gap-1.5 rounded-md bg-white/15 px-3 py-1.5 font-medium ring-1 ring-white/25 transition-colors hover:bg-white/25"
+          >
             <LayoutDashboard className="size-4" />
             Dashboard
           </Link>
@@ -304,29 +307,32 @@ function AnalisisPage() {
               </select>
             </Field>
           )}
-          <Field label="Poli" className="w-56" asDiv>
-            <SearchSelect
-              ariaLabel="Filter poli"
-              value={poli}
-              options={poliOptions}
-              allLabel="Semua poli"
-              placeholder="Cari poli..."
-              onChange={(v) => {
-                setPoli(v)
-                setDokter("")
-              }}
-            />
-          </Field>
-          <Field label="Dokter" className="w-56" asDiv>
-            <SearchSelect
-              ariaLabel="Filter dokter"
-              value={dokter}
-              options={dokterOptions}
-              allLabel="Semua dokter"
-              placeholder="Cari dokter..."
-              onChange={setDokter}
-            />
-          </Field>
+          {/* baris sendiri: poli & dokter sama lebar */}
+          <div className="grid w-full grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+            <Field label="Poli" asDiv>
+              <SearchSelect
+                ariaLabel="Filter poli"
+                value={poli}
+                options={poliOptions}
+                allLabel="Semua poli"
+                placeholder="Cari poli..."
+                onChange={(v) => {
+                  setPoli(v)
+                  setDokter("")
+                }}
+              />
+            </Field>
+            <Field label="Dokter" asDiv>
+              <SearchSelect
+                ariaLabel="Filter dokter"
+                value={dokter}
+                options={dokterOptions}
+                allLabel="Semua dokter"
+                placeholder="Cari dokter..."
+                onChange={setDokter}
+              />
+            </Field>
+          </div>
         </div>
         {isHorizontal && (
           <div className="flex flex-wrap items-center gap-1.5 border-t pt-3">
