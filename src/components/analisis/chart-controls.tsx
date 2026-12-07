@@ -82,7 +82,7 @@ export function TrendToggle({
           : "Tampilkan garis tren"
       }
       className={cn(
-        "flex h-7 items-center gap-1 rounded-md border px-2 text-xs text-muted-foreground hover:text-foreground disabled:opacity-40",
+        "flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-md border px-2 text-xs text-muted-foreground hover:text-foreground disabled:opacity-40",
         on && !disabled && "border-primary/40 bg-primary/10 text-foreground"
       )}
     >
