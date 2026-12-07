@@ -1,0 +1,102 @@
+import { createServerFn } from "@tanstack/react-start"
+import { cached } from "@/lib/cache"
+import { ANALISIS_START_DATE, topN } from "@/lib/analisis"
+import type { DateRange } from "@/lib/analisis"
+import {
+  diagnosaPerRange,
+  farmasiPerRange,
+  genderPerRange,
+  kunjunganPerRange,
+  obatPerRange,
+  poliDokterOptions,
+  umurGenderPerRange,
+} from "@/lib/queries/analisis-extra"
+import { requireUser } from "@/lib/session"
+
+/** Isi dropdown poli/dokter. */
+export const getAnalisisOptions = createServerFn({ method: "GET" }).handler(
+  async () => {
+    await requireUser() // cek login dulu, sebelum data (termasuk cache) dikembalikan
+    return cached("analisis-options", () =>
+      poliDokterOptions(ANALISIS_START_DATE)
+    )
+  }
+)
+
+// Daftar lengkap utk tombol "Lihat data lengkap"; dibatasi supaya respons tidak membengkak.
+const FULL_LIST_LIMIT = 1000
+const MAX_RANGES = 120 // 10 tahun bulanan
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
+
+function isValidDate(v: unknown): v is string {
+  if (typeof v !== "string" || !ISO_DATE.test(v)) return false
+  const d = new Date(`${v}T00:00:00Z`)
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v
+}
+
+/** Data analisis per kolom rentang tanggal. `extras: false` hanya mengambil kunjungan (dipakai utk pembanding tahun lalu). */
+export const getAnalisisRange = createServerFn({ method: "GET" })
+  .inputValidator((data: unknown) => {
+    const d = (data ?? {}) as {
+      ranges?: unknown
+      poli?: unknown
+      dokter?: unknown
+      extras?: unknown
+    }
+    const ranges = d.ranges
+    if (
+      !Array.isArray(ranges) ||
+      ranges.length === 0 ||
+      ranges.length > MAX_RANGES ||
+      !ranges.every(
+        (r): r is DateRange =>
+          Array.isArray(r) &&
+          r.length === 2 &&
+          r.every(isValidDate) &&
+          r[0] <= r[1]
+      )
+    ) {
+      throw new Error("Rentang tidak valid")
+    }
+    const str = (v: unknown) => (typeof v === "string" ? v.slice(0, 100) : "")
+    return {
+      ranges,
+      poli: str(d.poli),
+      dokter: str(d.dokter),
+      extras: d.extras === true,
+    }
+  })
+  .handler(async ({ data }) => {
+    await requireUser()
+    // shortcut: key cache per kombinasi filter, entri kedaluwarsa tapi tidak dihapus dari Map. Ganti ke LRU kalau memori naik.
+    return cached(`analisis-range:${JSON.stringify(data)}`, async () => {
+      const n = data.ranges.length
+      if (!data.extras) {
+        return {
+          kunjungan: await kunjunganPerRange(data.ranges, data),
+          extra: null,
+        }
+      }
+      const [kunjungan, gender, umur, rajal, ranap, obat, farmasi] =
+        await Promise.all([
+          kunjunganPerRange(data.ranges, data),
+          genderPerRange(data.ranges, data),
+          umurGenderPerRange(data.ranges, data),
+          diagnosaPerRange("Ralan", data.ranges, data),
+          diagnosaPerRange("Ranap", data.ranges, data),
+          obatPerRange(data.ranges, data),
+          farmasiPerRange(data.ranges, data),
+        ])
+      return {
+        kunjungan,
+        extra: {
+          gender: topN(gender, n, 3),
+          umurGender: umur,
+          diagnosaRajal: topN(rajal, n, FULL_LIST_LIMIT),
+          diagnosaRanap: topN(ranap, n, FULL_LIST_LIMIT),
+          obat: topN(obat, n, FULL_LIST_LIMIT),
+          farmasi: topN(farmasi, n, 4),
+        },
+      }
+    })
+  })

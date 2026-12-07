@@ -5,6 +5,7 @@ interface Entry<T> {
   expiresAt: number
 }
 
+const MAX_ENTRIES = 500 // batas memori: tiap kombinasi filter analisis jadi 1 entri
 const store = new Map<string, Entry<unknown>>()
 const inFlight = new Map<string, Promise<unknown>>()
 
@@ -18,7 +19,9 @@ export async function cached<T>(key: string, compute: () => Promise<T>): Promise
 
   const promise = compute()
     .then((value) => {
+      store.delete(key) // set ulang supaya urutan Map = urutan insert terbaru
       store.set(key, { value, expiresAt: Date.now() + TTL_MS })
+      if (store.size > MAX_ENTRIES) evict()
       inFlight.delete(key)
       return value
     })
@@ -29,4 +32,14 @@ export async function cached<T>(key: string, compute: () => Promise<T>): Promise
 
   inFlight.set(key, promise)
   return promise
+}
+
+/** Buang entri kedaluwarsa; kalau masih penuh, buang yang paling lama di-insert. */
+function evict() {
+  const now = Date.now()
+  for (const [k, e] of store) if (e.expiresAt <= now) store.delete(k)
+  for (const k of store.keys()) {
+    if (store.size <= MAX_ENTRIES) break
+    store.delete(k)
+  }
 }

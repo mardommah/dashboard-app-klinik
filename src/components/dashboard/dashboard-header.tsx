@@ -1,4 +1,6 @@
-import { CalendarClock, LayoutDashboard } from "lucide-react"
+import { Link } from "@tanstack/react-router"
+import { ThemeToggle } from "@/components/theme-toggle"
+import { CalendarClock, LayoutDashboard, LineChart } from "lucide-react"
 
 export function DashboardHeader({ generatedAt }: { generatedAt: string }) {
   const formatted = new Date(generatedAt).toLocaleString("id-ID", {
@@ -15,9 +17,19 @@ export function DashboardHeader({ generatedAt }: { generatedAt: string }) {
         <LayoutDashboard className="size-5" />
         Dashboard Rekap Pasien
       </div>
-      <div className="flex items-center gap-1.5 text-sm opacity-90">
-        <CalendarClock className="size-4" />
-        Update: {formatted}
+      <div className="flex items-center gap-4 text-sm">
+        <div className="flex items-center gap-1.5 opacity-90">
+          <CalendarClock className="size-4" />
+          Update: {formatted}
+        </div>
+        <Link
+          to="/analisis"
+          className="flex items-center gap-1.5 underline-offset-4 hover:underline"
+        >
+          <LineChart className="size-4" />
+          Analisis
+        </Link>
+        <ThemeToggle />
       </div>
     </div>
   )
