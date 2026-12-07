@@ -24,15 +24,17 @@ export const login = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     // shortcut: xForwardedFor dipercaya; aman hanya kalau app di belakang reverse proxy yang menimpa header ini.
     const ipKey = `ip:${getRequestIP({ xForwardedFor: true }) ?? "unknown"}`
-    if (isLocked(ipKey) || isLocked(data.username)) {
+    // Prefix "user:" memisahkan namespace, supaya username "ip:x.x.x.x" tidak bisa mengunci IP orang lain.
+    const userKey = `user:${data.username}`
+    if (isLocked(ipKey) || isLocked(userKey)) {
       return { ok: false as const, error: "Terlalu banyak percobaan gagal. Coba lagi 15 menit lagi." }
     }
     if (!(await verifyCredentials(data.username, data.password))) {
-      recordFailure(data.username)
+      recordFailure(userKey)
       recordFailure(ipKey)
       return { ok: false as const, error: "Username atau password salah." }
     }
-    clearFailures(data.username)
+    clearFailures(userKey)
     const session = await appSession()
     await session.update({ username: data.username })
     return { ok: true as const }

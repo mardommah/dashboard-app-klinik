@@ -150,6 +150,14 @@ describe("rate limit login", () => {
     vi.useRealTimers()
   })
 
+  it("spam key acak tidak menghapus lock aktif", () => {
+    for (let i = 0; i < 5; i++) recordFailure("user:target")
+    expect(isLocked("user:target")).toBe(true)
+    for (let i = 0; i < 10_001; i++) recordFailure(`user:junk${i}`)
+    expect(isLocked("user:target")).toBe(true)
+    clearFailures("user:target")
+  })
+
   it("kunci IP setelah 20 gagal", () => {
     for (let i = 0; i < 19; i++) recordFailure("ip:1.2.3.4")
     expect(isLocked("ip:1.2.3.4")).toBe(false)

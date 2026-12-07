@@ -71,10 +71,20 @@ export function recordFailure(key: string): void {
   }
   failures.delete(key)
   failures.set(key, f)
-  if (failures.size > MAX_ENTRIES) {
-    const oldest = failures.keys().next().value
-    if (oldest !== undefined) failures.delete(oldest)
+  if (failures.size > MAX_ENTRIES) evictOne(now)
+}
+
+/** Buang entri tertua yang TIDAK sedang terkunci, supaya spam username acak tidak bisa menghapus lock aktif. */
+function evictOne(now: number) {
+  for (const [k, e] of failures) {
+    if (e.lockedUntil <= now) {
+      failures.delete(k)
+      return
+    }
   }
+  // shortcut: kalau semua 10k entri terkunci, lock tertua tetap dibuang. Pindah ke Redis/DB kalau ini jadi masalah.
+  const oldest = failures.keys().next().value
+  if (oldest !== undefined) failures.delete(oldest)
 }
 
 export function clearFailures(key: string): void {

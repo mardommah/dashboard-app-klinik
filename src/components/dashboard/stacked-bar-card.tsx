@@ -101,7 +101,7 @@ export function StackedBarCard({
                   position="center"
                   fontSize={10}
                   fill="white"
-                  formatter={(value: number) => (value > 0 ? value.toLocaleString("id-ID") : "")}
+                  formatter={(value) => (Number(value) > 0 ? Number(value).toLocaleString("id-ID") : "")}
                 />
               </Bar>
             ))}

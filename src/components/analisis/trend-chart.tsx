@@ -1,0 +1,93 @@
+import { useState } from "react"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import type { ChartConfig } from "@/components/ui/chart"
+import { totalOf } from "@/lib/analisis"
+import type { Cell } from "@/lib/analisis"
+import type { ChartType } from "@/components/analisis/chart-controls"
+import {
+  ChartTypeToggle,
+  TrendToggle,
+} from "@/components/analisis/chart-controls"
+import { SeriesChart } from "@/components/analisis/series-chart"
+import { InsightBox } from "@/components/analisis/insight-box"
+import { ChartDialog } from "@/components/analisis/chart-dialog"
+
+const chartConfig: ChartConfig = {
+  BPJS: { label: "BPJS", color: "var(--chart-bpjs)" },
+  UMUM: { label: "Umum", color: "var(--chart-umum)" },
+}
+
+/** Tren BPJS/UMUM per kolom (bulan/kuartal/semester/tahun). */
+export function TrendChart({
+  title,
+  columns,
+  cells,
+  insight,
+  lastPartial = false,
+}: {
+  title: string
+  columns: string[]
+  cells: Cell[]
+  insight?: string[]
+  lastPartial?: boolean // kolom terakhir belum lengkap, tidak ikut hitung tren
+}) {
+  const [type, setType] = useState<ChartType>("bar")
+  const [showTrend, setShowTrend] = useState(false)
+  const data = columns.map((label, i) => ({
+    label,
+    ...cells[i],
+    total: totalOf(cells[i]),
+  }))
+  return (
+    <Card>
+      <CardHeader className="flex items-center justify-between gap-2">
+        <CardTitle className="text-base">{title}</CardTitle>
+        <div className="flex items-center gap-1.5">
+          <TrendToggle
+            on={showTrend}
+            onChange={setShowTrend}
+            disabled={type === "pie"}
+          />
+          <ChartTypeToggle
+            value={type}
+            onChange={setType}
+            types={["bar", "line", "area", "pie"]}
+          />
+          <ChartDialog
+            title={title}
+            render={(cls) => (
+              <SeriesChart
+                type={type}
+                trend={showTrend}
+                trendFitCount={
+                  lastPartial ? columns.length - 1 : columns.length
+                }
+                config={chartConfig}
+                keys={["BPJS", "UMUM"]}
+                data={data}
+                className={cls}
+                showTotal
+                showYAxis
+              />
+            )}
+            footer={<InsightBox lines={insight} />}
+          />
+        </div>
+      </CardHeader>
+      <CardContent>
+        <SeriesChart
+          type={type}
+          trend={showTrend}
+          trendFitCount={lastPartial ? columns.length - 1 : columns.length}
+          config={chartConfig}
+          keys={["BPJS", "UMUM"]}
+          data={data}
+          className="aspect-auto h-72 w-full"
+          showTotal
+          showYAxis
+        />
+        <InsightBox lines={insight} className="mt-3" />
+      </CardContent>
+    </Card>
+  )
+}
