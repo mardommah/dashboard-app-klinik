@@ -302,7 +302,7 @@ function PivotView({
               key={`${g.label}/${d.label}`}
               line={d}
               indent
-              className="bg-card even:bg-muted/30 hover:bg-accent"
+              className="bg-card even:bg-muted hover:bg-accent"
             />
           )),
         ])}
@@ -373,7 +373,7 @@ function PivotRow({
     <TableRow className={className}>
       <TableCell
         className={cn(
-          "sticky left-0 bg-inherit",
+          "sticky left-0 z-10 bg-inherit shadow-[1px_0_0_var(--border)]",
           indent && "pl-6 text-muted-foreground"
         )}
       >
