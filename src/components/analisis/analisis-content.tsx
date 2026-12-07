@@ -304,7 +304,7 @@ function PivotView({
             line={g}
             open={!collapsed.has(g.label)}
             onToggle={() => toggle(g.label)}
-            className="bg-secondary font-semibold hover:bg-secondary [&>td:first-child]:border-l-2 [&>td:first-child]:border-l-primary"
+            className="bg-secondary font-semibold hover:bg-secondary has-aria-expanded:bg-secondary [&>td:first-child]:border-l-2 [&>td:first-child]:border-l-primary"
           />,
           ...(collapsed.has(g.label) ? [] : g.dokter).map((d) => (
             <PivotRow
