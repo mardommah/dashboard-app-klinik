@@ -304,7 +304,7 @@ function PivotView({
             line={g}
             open={!collapsed.has(g.label)}
             onToggle={() => toggle(g.label)}
-            className="bg-secondary font-semibold [&>td:first-child]:border-l-2 [&>td:first-child]:border-l-primary"
+            className="bg-secondary font-semibold hover:bg-secondary [&>td:first-child]:border-l-2 [&>td:first-child]:border-l-primary"
           />,
           ...(collapsed.has(g.label) ? [] : g.dokter).map((d) => (
             <PivotRow
@@ -332,6 +332,7 @@ function TopScrollTable({ children }: { children: React.ReactNode }) {
   const boxRef = useRef<HTMLDivElement>(null)
   const tableRef = useRef<HTMLTableElement>(null)
   const [width, setWidth] = useState(0)
+  const skip = useRef<HTMLDivElement | null>(null) // abaikan event scroll pantulan dari sync
 
   useEffect(() => {
     const t = tableRef.current
@@ -342,8 +343,15 @@ function TopScrollTable({ children }: { children: React.ReactNode }) {
   }, [])
 
   const sync = (from: HTMLDivElement | null, to: HTMLDivElement | null) => {
-    if (from && to && to.scrollLeft !== from.scrollLeft)
-      to.scrollLeft = from.scrollLeft
+    if (!from || !to) return
+    if (skip.current === from) {
+      skip.current = null
+      return
+    }
+    // scrollLeft bisa pecahan (zoom/DPI), toleransi 1px supaya tidak saling memantul
+    if (Math.abs(to.scrollLeft - from.scrollLeft) < 1) return
+    skip.current = to
+    to.scrollLeft = from.scrollLeft
   }
 
   return (
@@ -361,7 +369,10 @@ function TopScrollTable({ children }: { children: React.ReactNode }) {
         onScroll={() => sync(boxRef.current, topRef.current)}
         className="max-h-[70vh] overflow-auto rounded-lg border [scrollbar-width:thin]"
       >
-        <table ref={tableRef} className="w-full caption-bottom text-xs">
+        <table
+          ref={tableRef}
+          className="w-full caption-bottom border-separate border-spacing-0 text-xs [&_td]:border-b [&_th]:border-b"
+        >
           {children}
         </table>
       </div>
