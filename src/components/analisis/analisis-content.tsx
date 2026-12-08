@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { ChevronDown, Download } from "lucide-react"
+import { ChartColumn, ChevronDown, Download, List } from "lucide-react"
 import type { getAnalisisRange } from "@/lib/analisis-data"
 import { fullColumnLabel, pctChange, totalOf } from "@/lib/analisis"
 import type { Cell, PivotLine, PivotTable } from "@/lib/analisis"
@@ -8,7 +8,12 @@ import { InsightContext } from "@/components/analisis/insight-box"
 import { KpiTile } from "@/components/analisis/kpi-tile"
 import { PoliRanking } from "@/components/analisis/poli-ranking"
 import { StackChart } from "@/components/analisis/stack-chart"
-import { TopListCard } from "@/components/analisis/top-list-card"
+import { KecamatanMap } from "@/components/analisis/kecamatan-map"
+import {
+  FullListDialog,
+  TopListCard,
+} from "@/components/analisis/top-list-card"
+import type { TopItem } from "@/lib/analisis"
 import { TrendChart } from "@/components/analisis/trend-chart"
 import {
   TableBody,
@@ -21,6 +26,7 @@ import {
 import { downloadExcel, pivotToExcelHtml } from "@/lib/export-excel"
 import {
   ageInsight,
+  changeInsight,
   poliInsight,
   seriesInsight,
   topListInsight,
@@ -148,7 +154,18 @@ export function AnalisisContent({
                 columns={columns}
                 series={GENDER_SERIES}
                 items={extra.gender}
-                insight={seriesInsight(extra.gender, GENDER_LABEL, "kunjungan")}
+                insight={[
+                  ...seriesInsight(extra.gender, GENDER_LABEL, "kunjungan"),
+                  ...changeInsight(
+                    extra.gender.map((i) => ({
+                      ...i,
+                      nama: GENDER_LABEL[i.kode] ?? i.nama,
+                    })),
+                    columns,
+                    lastPartial,
+                    "kunjungan"
+                  ),
+                ]}
               />
               <StackChart
                 lastPartial={lastPartial}
@@ -156,11 +173,18 @@ export function AnalisisContent({
                 columns={columns}
                 series={FARMASI_SERIES}
                 items={extra.farmasi}
-                insight={seriesInsight(
-                  extra.farmasi,
-                  FARMASI_LABEL,
-                  "item obat"
-                )}
+                insight={[
+                  ...seriesInsight(extra.farmasi, FARMASI_LABEL, "item obat"),
+                  ...changeInsight(
+                    extra.farmasi.map((i) => ({
+                      ...i,
+                      nama: FARMASI_LABEL[i.kode] ?? i.nama,
+                    })),
+                    columns,
+                    lastPartial,
+                    "item obat"
+                  ),
+                ]}
               />
             </div>
           )}
@@ -169,7 +193,18 @@ export function AnalisisContent({
         <div className="relative min-h-96 xl:col-span-2">
           <PoliRanking
             table={table}
-            insight={poliInsight(table)}
+            insight={[
+              ...poliInsight(table),
+              ...changeInsight(
+                table.groups.map((g) => ({
+                  nama: g.label,
+                  counts: g.cells.map(totalOf),
+                })),
+                columns,
+                lastPartial,
+                "kunjungan"
+              ),
+            ]}
             className="max-h-[36rem] xl:absolute xl:inset-0 xl:max-h-none"
           />
         </div>
@@ -182,10 +217,81 @@ export function AnalisisContent({
             insight={ageInsight(extra.umurGender)}
           />
           <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
+            <KecamatanMap
+              kabupaten={extra.kabupaten}
+              items={extra.kecamatan}
+              color="var(--chart-bpjs)"
+            />
+            <TopItemsChart
+              title="Kunjungan per Kecamatan"
+              items={extra.kecamatan}
+              insight={[
+                ...topListInsight(extra.kecamatan, "kunjungan"),
+                ...changeInsight(
+                  extra.kecamatan,
+                  columns,
+                  lastPartial,
+                  "kunjungan"
+                ),
+              ]}
+              columns={columns}
+              unit="kunjungan (domisili pasien)"
+              lastPartial={lastPartial}
+            />
+          </div>
+          <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
+            <TopItemsChart
+              title="Top Faskes Perujuk (SEP BPJS)"
+              items={extra.perujuk}
+              insight={[
+                ...topListInsight(extra.perujuk, "kunjungan"),
+                ...changeInsight(
+                  extra.perujuk,
+                  columns,
+                  lastPartial,
+                  "kunjungan"
+                ),
+              ]}
+              columns={columns}
+              unit="kunjungan dengan SEP"
+              lastPartial={lastPartial}
+            />
+            <TopItemsChart
+              title="SEP Terbit dari Klinik Sendiri"
+              items={extra.sepKlinik}
+              insight={[
+                ...topListInsight(extra.sepKlinik, "SEP"),
+                ...changeInsight(extra.sepKlinik, columns, lastPartial, "SEP"),
+              ]}
+              columns={columns}
+              unit="SEP"
+              lastPartial={lastPartial}
+            />
+          </div>
+          <TopItemsChart
+            title="SEP Terbit per Poli"
+            items={extra.sepPoli}
+            insight={[
+              ...topListInsight(extra.sepPoli, "SEP"),
+              ...changeInsight(extra.sepPoli, columns, lastPartial, "SEP"),
+            ]}
+            columns={columns}
+            unit="SEP"
+            lastPartial={lastPartial}
+          />
+          <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
             <TopListCard
               title="Top 10 Diagnosa Rawat Jalan"
               items={extra.diagnosaRajal}
-              insight={topListInsight(extra.diagnosaRajal, "pasien")}
+              insight={[
+                ...topListInsight(extra.diagnosaRajal, "pasien"),
+                ...changeInsight(
+                  extra.diagnosaRajal,
+                  columns,
+                  lastPartial,
+                  "pasien"
+                ),
+              ]}
               columns={columns}
               unit="pasien (diagnosa utama)"
               color="var(--chart-bpjs)"
@@ -193,7 +299,15 @@ export function AnalisisContent({
             <TopListCard
               title="Top 10 Diagnosa Rawat Inap"
               items={extra.diagnosaRanap}
-              insight={topListInsight(extra.diagnosaRanap, "pasien")}
+              insight={[
+                ...topListInsight(extra.diagnosaRanap, "pasien"),
+                ...changeInsight(
+                  extra.diagnosaRanap,
+                  columns,
+                  lastPartial,
+                  "pasien"
+                ),
+              ]}
               columns={columns}
               unit="pasien (diagnosa utama)"
               color="var(--chart-inhealth)"
@@ -201,7 +315,10 @@ export function AnalisisContent({
             <TopListCard
               title="Top 10 Obat Resep"
               items={extra.obatResep}
-              insight={topListInsight(extra.obatResep, "item")}
+              insight={[
+                ...topListInsight(extra.obatResep, "item"),
+                ...changeInsight(extra.obatResep, columns, lastPartial, "item"),
+              ]}
               columns={columns}
               unit="item obat (resep dokter)"
               color="var(--chart-umum)"
@@ -209,7 +326,10 @@ export function AnalisisContent({
             <TopListCard
               title="Top 10 Obat Jual Bebas"
               items={extra.obatJual}
-              insight={topListInsight(extra.obatJual, "item")}
+              insight={[
+                ...topListInsight(extra.obatJual, "item"),
+                ...changeInsight(extra.obatJual, columns, lastPartial, "item"),
+              ]}
               columns={columns}
               unit={
                 scope === "Semua poli"
@@ -453,5 +573,112 @@ function PivotRow({
         {line.total.BPJS + line.total.UMUM}
       </TableCell>
     </TableRow>
+  )
+}
+
+// Warna 5 item teratas + "Lainnya" utk diagram top-N.
+const TOP_COLORS = [
+  "var(--chart-bpjs)",
+  "var(--chart-inhealth)",
+  "var(--chart-asuransi-lain)",
+  "var(--chart-lab)",
+  "var(--chart-homecare)",
+]
+
+/** Daftar top-N (tampilan awal) atau diagram (5 teratas + Lainnya, bisa ganti jenis & perbesar). */
+function TopItemsChart({
+  title,
+  items,
+  insight,
+  columns,
+  unit,
+  lastPartial,
+}: {
+  title: string
+  items: TopItem[]
+  insight: string[]
+  columns: string[]
+  unit: string
+  lastPartial: boolean
+}) {
+  const top = items.slice(0, 5)
+  const rest = items.slice(5)
+  // key s0..s5: nama asli bisa berisi spasi/titik, tidak valid utk nama CSS var warna.
+  const series = top.map((it, i) => ({
+    key: `s${i}`,
+    label: it.nama,
+    color: TOP_COLORS[i],
+  }))
+  const chartItems: TopItem[] = top.map((it, i) => ({ ...it, kode: `s${i}` }))
+  if (rest.length) {
+    series.push({
+      key: "s5",
+      label: "Lainnya",
+      color: "var(--muted-foreground)",
+    })
+    chartItems.push({
+      kode: "s5",
+      nama: "Lainnya",
+      counts: columns.map((_, c) =>
+        rest.reduce((a, it) => a + (it.counts[c] ?? 0), 0)
+      ),
+      total: rest.reduce((a, it) => a + it.total, 0),
+    })
+  }
+  const [asList, setAsList] = useState(true)
+  const toggle = (
+    <button
+      type="button"
+      onClick={() => setAsList(!asList)}
+      title={asList ? "Tampilkan sebagai diagram" : "Tampilkan sebagai daftar"}
+      aria-label={
+        asList ? "Tampilkan sebagai diagram" : "Tampilkan sebagai daftar"
+      }
+      className="flex h-7 shrink-0 items-center gap-1 rounded-md border px-2 text-xs whitespace-nowrap text-muted-foreground hover:text-foreground"
+    >
+      {asList ? (
+        <ChartColumn className="size-3.5" />
+      ) : (
+        <List className="size-3.5" />
+      )}
+      {asList ? "Diagram" : "Daftar"}
+    </button>
+  )
+  if (asList) {
+    return (
+      <TopListCard
+        title={title}
+        items={items}
+        insight={insight}
+        columns={columns}
+        unit={unit}
+        color="var(--chart-bpjs)"
+        headerExtra={toggle}
+      />
+    )
+  }
+  return (
+    <StackChart
+      headerExtra={toggle}
+      title={title}
+      columns={columns}
+      series={series}
+      items={chartItems}
+      insight={insight}
+      lastPartial={lastPartial}
+      extra={
+        items.length > 0 && (
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs text-muted-foreground">Satuan: {unit}</p>
+            <FullListDialog
+              title={title}
+              items={items}
+              columns={columns}
+              unit={unit}
+            />
+          </div>
+        )
+      }
+    />
   )
 }

@@ -25,7 +25,10 @@ function outerBounds(ranges: DateRange[]) {
 
 /** Filter poli/dokter by nama (sesuai pilihan di UI) lewat reg_periksa. */
 function scopeSql(f: AnalisisFilter) {
-  let sql = ""
+  // Analisis hanya hitung kunjungan selesai: sudah diperiksa & sudah bayar.
+  let sql = f.semuaStatus
+    ? ""
+    : " and reg_periksa.stts = 'Sudah' and reg_periksa.status_bayar = 'Sudah Bayar'"
   const params: string[] = []
   if (f.poli) {
     sql +=
@@ -57,6 +60,156 @@ export async function genderPerRange(
      having idx is not null`,
     [...c.params, ...outerBounds(ranges), ...s.params]
   )
+}
+
+/** Kunjungan per kecamatan domisili pasien (pasien.kd_kec) per rentang. */
+export async function kecamatanPerRange(
+  ranges: DateRange[],
+  f: AnalisisFilter
+): Promise<CountRow[]> {
+  const c = rangeCase("reg_periksa.tgl_registrasi", ranges)
+  const s = scopeSql(f)
+  const rows = await query<CountRow>(
+    `select ${c.sql} as idx, coalesce(kecamatan.nm_kec, '-') as kode,
+       coalesce(kecamatan.nm_kec, '-') as nama, count(*) as jumlah
+     from reg_periksa
+     inner join pasien on reg_periksa.no_rkm_medis = pasien.no_rkm_medis
+     left join kecamatan on pasien.kd_kec = kecamatan.kd_kec
+     where reg_periksa.tgl_registrasi between ? and ? ${s.sql}
+     group by idx, kode, nama
+     having idx is not null`,
+    [...c.params, ...outerBounds(ranges), ...s.params]
+  )
+  return rows.map((r) => {
+    const nama = normalKecamatan(r.nama)
+    // kode = nama tanpa spasi, supaya "BIRING KANAYA" & "BIRINGKANAYA" jadi satu
+    return { ...r, kode: nama.replace(/ /g, ""), nama, jumlah: Number(r.jumlah) }
+  })
+}
+
+/** Kunjungan per kabupaten/kota domisili pasien (pasien.kd_kab) per rentang, nama dirapikan. */
+export async function kabupatenPerRange(
+  ranges: DateRange[],
+  f: AnalisisFilter
+): Promise<CountRow[]> {
+  const c = rangeCase("reg_periksa.tgl_registrasi", ranges)
+  const s = scopeSql(f)
+  const rows = await query<CountRow>(
+    `select ${c.sql} as idx, coalesce(kabupaten.nm_kab, '-') as kode,
+       coalesce(kabupaten.nm_kab, '-') as nama, count(*) as jumlah
+     from reg_periksa
+     inner join pasien on reg_periksa.no_rkm_medis = pasien.no_rkm_medis
+     left join kabupaten on pasien.kd_kab = kabupaten.kd_kab
+     where reg_periksa.tgl_registrasi between ? and ? ${s.sql}
+     group by idx, kode, nama
+     having idx is not null`,
+    [...c.params, ...outerBounds(ranges), ...s.params]
+  )
+  return rows.map((r) => {
+    const nama = normalKabupaten(r.nama)
+    return { ...r, kode: nama.replace(/ /g, ""), nama, jumlah: Number(r.jumlah) }
+  })
+}
+
+// Nama resmi panjang -> nama yg umum dipakai, supaya varian penulisan tergabung.
+const KAB_ALIAS: Record<string, string> = {
+  "PANGKAJENE DAN KEPULAUAN": "PANGKEP",
+  "PANGKAJENE KEPULAUAN": "PANGKEP",
+}
+
+/** "KAB. MAROS", "Kabupaten Maros", "KOTA MAKASSAR" -> "MAROS", "MAKASSAR". */
+export function normalKabupaten(nama: string): string {
+  const n = normalKecamatan(nama)
+    .replace(/^(KABUPATEN|KAB|KOTA|KOTAMADYA)\b ?/, "")
+    .trim()
+  return KAB_ALIAS[n] ?? (n || "-")
+}
+
+/** Rapikan nama kecamatan hasil input bebas: "- Mandai", "0MANDAI", " mandai" -> "MANDAI".
+ * shortcut: salah ketik (TURIAKLE vs TURIKALE) tidak digabung; perlu tabel alias kalau mengganggu. */
+export function normalKecamatan(nama: string): string {
+  const n = nama
+    .toUpperCase()
+    .replace(/[^A-Z ]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+  return n || "-"
+}
+
+/** Faskes perujuk dari SEP BPJS (bridging_sep.nmppkrujukan) per rentang; nama dari BPJS, tidak diketik manual. */
+export async function perujukPerRange(
+  ranges: DateRange[],
+  f: AnalisisFilter
+): Promise<CountRow[]> {
+  const c = rangeCase("reg_periksa.tgl_registrasi", ranges)
+  const s = scopeSql(f)
+  const rows = await query<CountRow>(
+    `select ${c.sql} as idx, upper(trim(bridging_sep.nmppkrujukan)) as kode,
+       upper(trim(bridging_sep.nmppkrujukan)) as nama,
+       count(distinct reg_periksa.no_rawat) as jumlah
+     from reg_periksa
+     inner join bridging_sep on reg_periksa.no_rawat = bridging_sep.no_rawat
+     where reg_periksa.tgl_registrasi between ? and ? ${s.sql}
+       and coalesce(trim(bridging_sep.nmppkrujukan), '') not in ('', '-')
+       and bridging_sep.kdppkrujukan <> ?
+     group by idx, kode, nama
+     having idx is not null`,
+    [...c.params, ...outerBounds(ranges), KD_PPK_KLINIK, ...s.params]
+  )
+  return rows.map((r) => ({ ...r, jumlah: Number(r.jumlah) }))
+}
+
+/** Kode PPK BPJS Klinik Syamsinar; SEP dgn perujuk = kode ini adalah SEP terbitan klinik sendiri. */
+const KD_PPK_KLINIK = "0327S001"
+
+/** SEP dgn perujuk klinik sendiri, dikelompokkan per jenis. */
+export async function sepKlinikPerRange(
+  ranges: DateRange[],
+  f: AnalisisFilter
+): Promise<CountRow[]> {
+  const c = rangeCase("reg_periksa.tgl_registrasi", ranges)
+  const s = scopeSql(f)
+  const rows = await query<CountRow>(
+    `select ${c.sql} as idx, kode, kode as nama, count(distinct reg_periksa.no_rawat) as jumlah
+     from (
+       select reg_periksa.no_rawat, reg_periksa.tgl_registrasi,
+         case
+           when bridging_sep.jnspelayanan = '1' then 'Rawat inap'
+           when bridging_sep.asal_rujukan like '1%' then 'Janggal: asal rujukan Faskes 1'
+           when bridging_sep.tujuankunjungan = '2' then 'Konsul antar poli'
+           else 'Kontrol rawat jalan'
+         end as kode
+       from reg_periksa
+       inner join bridging_sep on reg_periksa.no_rawat = bridging_sep.no_rawat
+       where reg_periksa.tgl_registrasi between ? and ? ${s.sql}
+         and bridging_sep.kdppkrujukan = ?
+     ) reg_periksa
+     group by idx, kode
+     having idx is not null`,
+    [...c.params, ...outerBounds(ranges), ...s.params, KD_PPK_KLINIK]
+  )
+  return rows.map((r) => ({ ...r, jumlah: Number(r.jumlah) }))
+}
+
+/** Semua SEP BPJS per poli tempat pasien didaftarkan (reg_periksa.kd_poli). */
+export async function sepPoliPerRange(
+  ranges: DateRange[],
+  f: AnalisisFilter
+): Promise<CountRow[]> {
+  const c = rangeCase("reg_periksa.tgl_registrasi", ranges)
+  const s = scopeSql(f)
+  const rows = await query<CountRow>(
+    `select ${c.sql} as idx, poliklinik.kd_poli as kode, poliklinik.nm_poli as nama,
+       count(distinct bridging_sep.no_sep) as jumlah
+     from reg_periksa
+     inner join bridging_sep on reg_periksa.no_rawat = bridging_sep.no_rawat
+     inner join poliklinik on reg_periksa.kd_poli = poliklinik.kd_poli
+     where reg_periksa.tgl_registrasi between ? and ? ${s.sql}
+     group by idx, kode, nama
+     having idx is not null`,
+    [...c.params, ...outerBounds(ranges), ...s.params]
+  )
+  return rows.map((r) => ({ ...r, jumlah: Number(r.jumlah) }))
 }
 
 /** Diagnosa utama (prioritas=1) per rentang. Ranap mengecualikan baris 'Pindah Kamar' seperti dashboard. */

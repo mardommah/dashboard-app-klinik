@@ -13,6 +13,7 @@ export function TopListCard({
   unit,
   color,
   insight,
+  headerExtra,
 }: {
   title: string
   items: TopItem[]
@@ -20,13 +21,15 @@ export function TopListCard({
   unit: string
   color: string
   insight?: string[]
+  headerExtra?: React.ReactNode // tombol tambahan di header, mis. ganti ke tampilan diagram
 }) {
   const top = items.slice(0, 10)
   const max = Math.max(1, ...top.map((i) => i.total))
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="flex items-center justify-between gap-2">
         <CardTitle className="text-base">{title}</CardTitle>
+        {headerExtra}
       </CardHeader>
       <CardContent className="flex flex-col gap-2.5">
         {items.length === 0 && (
@@ -85,7 +88,7 @@ export function TopListCard({
 }
 
 /** Tombol + dialog berisi seluruh daftar (bukan hanya 10 teratas), dengan pencarian. */
-function FullListDialog({
+export function FullListDialog({
   title,
   items,
   columns,

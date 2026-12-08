@@ -26,6 +26,8 @@ export function StackChart({
   items,
   insight,
   lastPartial = false,
+  extra,
+  headerExtra,
 }: {
   title: string
   columns: string[]
@@ -33,6 +35,8 @@ export function StackChart({
   items: TopItem[]
   insight?: string[]
   lastPartial?: boolean // kolom terakhir belum lengkap, tidak ikut hitung tren
+  extra?: React.ReactNode // mis. tombol data lengkap, di atas insight
+  headerExtra?: React.ReactNode // tombol tambahan di header, mis. ganti ke tampilan daftar
 }) {
   const [type, setType] = useState<ChartType>("bar")
   const [showTrend, setShowTrend] = useState(false)
@@ -72,6 +76,7 @@ export function StackChart({
       <CardHeader className="flex items-center justify-between gap-2">
         <CardTitle className="text-base">{title}</CardTitle>
         <div className="flex items-center gap-1.5">
+          {headerExtra}
           {controls}
           <ChartDialog
             controls={controls}
@@ -123,6 +128,7 @@ export function StackChart({
           data={data}
           className="aspect-auto h-48 w-full"
         />
+        {extra}
         <InsightBox lines={insight} />
       </CardContent>
     </Card>

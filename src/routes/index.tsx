@@ -6,6 +6,8 @@ import { DataHarianCard } from "@/components/dashboard/data-harian-card"
 import { DiagnosaTable } from "@/components/dashboard/diagnosa-table"
 import { FarmasiPieCard } from "@/components/dashboard/farmasi-pie-card"
 import { GenderPieCard } from "@/components/dashboard/gender-pie-card"
+import { AgeGenderChart } from "@/components/analisis/age-gender-chart"
+import { ageInsight } from "@/lib/insight"
 import { getDashboardData } from "@/lib/dashboard-data"
 import { pivotDailySeries } from "@/lib/pivot-daily-series"
 
@@ -62,6 +64,8 @@ function DashboardPage() {
         <GenderPieCard data={data.gender} />
         <FarmasiPieCard data={data.farmasi} />
       </div>
+
+      <AgeGenderChart rows={data.umurGender} insight={ageInsight(data.umurGender)} />
     </div>
   )
 }

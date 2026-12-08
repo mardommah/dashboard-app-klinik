@@ -16,6 +16,34 @@ function changeText(from: number, to: number): string {
   return `${c > 0 ? "naik" : "turun"} ${fmtPct(Math.abs(c))}`
 }
 
+/** Naik/turun antara kolom pertama & kolom lengkap terakhir: total + item yg paling naik/turun.
+ * Kolom berjalan (`lastPartial`) diabaikan supaya tidak terbaca "turun" padahal belum selesai. */
+export function changeInsight(
+  items: { nama: string; counts: number[] }[],
+  columns: string[],
+  lastPartial: boolean,
+  unit: string
+): string[] {
+  const n =
+    lastPartial && columns.length > 1 ? columns.length - 1 : columns.length
+  if (n < 2 || items.length === 0) return []
+  const a = 0
+  const b = n - 1
+  const sum = (i: number) => items.reduce((t, it) => t + (it.counts[i] ?? 0), 0)
+  const lines = [
+    `Total ${columns[b]} dibanding ${columns[a]}: ${changeText(sum(a), sum(b))} (${fmt(sum(a))} → ${fmt(sum(b))} ${unit}).`,
+  ]
+  const diff = (it: (typeof items)[number]) =>
+    (it.counts[b] ?? 0) - (it.counts[a] ?? 0)
+  const up = items.reduce((x, it) => (diff(it) > diff(x) ? it : x))
+  const down = items.reduce((x, it) => (diff(it) < diff(x) ? it : x))
+  const detail = (it: (typeof items)[number]) =>
+    `${it.nama} (${fmt(it.counts[a] ?? 0)} → ${fmt(it.counts[b] ?? 0)}, ${diff(it) > 0 ? "+" : "−"}${fmt(Math.abs(diff(it)))})`
+  if (diff(up) > 0) lines.push(`Naik paling besar: ${detail(up)}.`)
+  if (diff(down) < 0) lines.push(`Turun paling besar: ${detail(down)}.`)
+  return lines
+}
+
 /** Tren kunjungan BPJS/Umum per kolom. `lastPartial`: kolom terakhir belum lengkap (periode berjalan). */
 export function trendInsight(
   columns: string[],

@@ -5,9 +5,11 @@ import { dataHarian } from "@/lib/queries/data-harian"
 import { topDiagnosaRajal, topDiagnosaRanap } from "@/lib/queries/diagnosa"
 import { farmasiPerKategori } from "@/lib/queries/obat"
 import { genderPoliklinik } from "@/lib/queries/gender-poliklinik"
+import { umurGenderPerRange } from "@/lib/queries/analisis-extra"
+import { last7Days } from "@/lib/date-range"
 
 async function loadDashboardData() {
-  const [poliklinikTrend, ranapTrend, harian, diagnosaRajal, diagnosaRanap, farmasi, gender] =
+  const [poliklinikTrend, ranapTrend, harian, diagnosaRajal, diagnosaRanap, farmasi, gender, umurGender] =
     await Promise.all([
       dailyPoliklinikByCaraBayar(),
       dailyRanapByCaraBayar(),
@@ -16,6 +18,7 @@ async function loadDashboardData() {
       topDiagnosaRanap(),
       farmasiPerKategori(),
       genderPoliklinik(),
+      umurGenderPerRange([[last7Days().start, last7Days().end]], { semuaStatus: true }),
     ])
 
   return {
@@ -27,6 +30,7 @@ async function loadDashboardData() {
     diagnosaRanap,
     farmasi,
     gender,
+    umurGender,
   }
 }
 
