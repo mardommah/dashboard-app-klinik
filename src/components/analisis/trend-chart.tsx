@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import type { ChartConfig } from "@/components/ui/chart"
 import { totalOf } from "@/lib/analisis"
 import type { Cell } from "@/lib/analisis"
@@ -20,12 +20,14 @@ const chartConfig: ChartConfig = {
 /** Tren BPJS/UMUM per kolom (bulan/kuartal/semester/tahun). */
 export function TrendChart({
   title,
+  description,
   columns,
   cells,
   insight,
   lastPartial = false,
 }: {
   title: string
+  description: string
   columns: string[]
   cells: Cell[]
   insight?: string[]
@@ -55,7 +57,10 @@ export function TrendChart({
   return (
     <Card>
       <CardHeader className="flex items-center justify-between gap-2">
-        <CardTitle className="text-base">{title}</CardTitle>
+        <div>
+          <CardTitle className="text-base">{title}</CardTitle>
+          <CardDescription>{description}</CardDescription>
+        </div>
         <div className="flex items-center gap-1.5">
           {controls}
           <ChartDialog

@@ -8,11 +8,12 @@ interface RangeInput {
   ranges: DateRange[]
   poli: string
   dokter: string
+  bayar: string
   extras: boolean
 }
 
 /** Ambil data server tiap kali input berubah; hasil lama dibuang kalau input sudah ganti. */
-type ViewMeta = Omit<ContentProps, "table" | "extra" | "previousTotal">
+type ViewMeta = Omit<ContentProps, "table" | "ranapTable" | "extra" | "previousTotal" | "previousRanapTotal">
 
 /** Ambil data utama + pembanding sekaligus. Selama filter baru dimuat, tampilan lama tetap
  * ditampilkan (redup) supaya transisi halus, lalu diganti utuh begitu data baru siap. */
@@ -40,9 +41,13 @@ export function useAnalisisView(
           props: {
             ...meta,
             table: pivotKunjungan(main.kunjungan, n),
+            ranapTable: pivotKunjungan(main.ranap, n),
             extra: main.extra,
             previousTotal: compare
               ? pivotKunjungan(compare.kunjungan, n).grandTotal.total
+              : null,
+            previousRanapTotal: compare
+              ? pivotKunjungan(compare.ranap, n).grandTotal.total
               : null,
           },
         })

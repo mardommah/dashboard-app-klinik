@@ -136,9 +136,9 @@ export function KecamatanMap({
   return (
     <Card>
       <CardHeader className="flex items-center justify-between gap-2">
-        <CardTitle className="text-base">Peta Kunjungan Kab. Maros</CardTitle>
+        <CardTitle className="text-base">Peta Kunjungan Kab. Maros · Rawat Jalan</CardTitle>
         <ChartDialog
-          title="Peta Kunjungan Kab. Maros"
+          title="Peta Kunjungan Kab. Maros · Rawat Jalan"
           render={() => map("mx-auto h-[75vh] w-auto")}
         />
       </CardHeader>

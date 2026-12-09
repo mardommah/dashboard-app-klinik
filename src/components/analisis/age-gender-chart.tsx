@@ -48,9 +48,11 @@ const umurConfig: ChartConfig = {
 
 /** Kunjungan per kelompok umur, dipisah laki-laki & perempuan. */
 export function AgeGenderChart({
+  title = "Pasien per Kelompok Umur & Gender",
   rows,
   insight,
 }: {
+  title?: string
   rows: UmurGenderRow[]
   insight?: string[]
 }) {
@@ -92,13 +94,13 @@ export function AgeGenderChart({
     <Card>
       <CardHeader className="flex items-center justify-between gap-2">
         <CardTitle className="text-base">
-          Pasien per Kelompok Umur & Gender
+          {title}
         </CardTitle>
         <div className="flex items-center gap-1.5">
           {controls}
           <ChartDialog
             controls={controls}
-            title="Pasien per Kelompok Umur & Gender"
+            title={title}
             render={(cls) => (
               <AgeChart
                 type={type}

@@ -71,6 +71,7 @@ function AnalisisPage() {
   const [periode, setPeriode] = useState(curMonth - 1) // index dalam setahun, ikut granularity
   const [poli, setPoli] = useState("")
   const [dokter, setDokter] = useState("")
+  const [bayar, setBayar] = useState("")
 
   const poliOptions = [...new Set(options.map((o) => o.nm_poli))]
   const dokterOptions = [
@@ -115,8 +116,8 @@ function AnalisisPage() {
     !!compareRanges && compareRanges[0][0] >= ANALISIS_START_DATE
 
   const { view, viewKey, loading, error } = useAnalisisView(
-    { ranges, poli, dokter, extras: true },
-    canCompare ? { ranges: compareRanges, poli, dokter, extras: false } : null,
+    { ranges, poli, dokter, bayar, extras: true },
+    canCompare ? { ranges: compareRanges, poli, dokter, bayar, extras: false } : null,
     {
       mode,
       lastPartial: ranges[ranges.length - 1][1] >= todayIso,
@@ -124,7 +125,7 @@ function AnalisisPage() {
       periodLabel: isHorizontal
         ? `${formatTanggal(start)} s.d. ${formatTanggal(end)}`
         : `${periodNames(granularity)[periode]} ${years[years.length - 1]}`,
-      scope: [poli, dokter].filter(Boolean).join(" · ") || "Semua poli",
+      scope: [poli, dokter, bayar && (bayar === "BPJS" ? "BPJS" : "Umum")].filter(Boolean).join(" · ") || "Semua poli",
       chartTitle: isHorizontal
         ? `Tren Kunjungan ${GRANULARITY_LABEL[granularity]}, ${formatTanggal(start)} s.d. ${formatTanggal(end)}`
         : `${periodNames(granularity)[periode]}, ${years[0]} s.d. ${years[years.length - 1]}`,
@@ -195,7 +196,7 @@ function AnalisisPage() {
           </Field>
           {isHorizontal ? (
             <Field label="Rentang" className="order-last" asDiv>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Segmented
                   value={rangeUnit}
                   onChange={setRangeUnit}
@@ -308,7 +309,7 @@ function AnalisisPage() {
             </Field>
           )}
           {/* poli & dokter mengisi sisa baris pertama; rentang + pilih cepat turun ke baris kedua */}
-          <div className="grid w-full grid-cols-1 gap-x-4 gap-y-3 sm:w-auto sm:min-w-[28rem] sm:flex-1 sm:grid-cols-2">
+          <div className="grid w-full grid-cols-1 gap-x-4 gap-y-3 sm:w-auto sm:min-w-[28rem] sm:flex-1 sm:grid-cols-[1fr_1fr_auto]">
             <Field label="Poli" asDiv>
               <SearchSelect
                 ariaLabel="Filter poli"
@@ -331,6 +332,17 @@ function AnalisisPage() {
                 placeholder="Cari dokter..."
                 onChange={setDokter}
               />
+            </Field>
+            <Field label="Cara Bayar">
+              <select
+                className={selectClass}
+                value={bayar}
+                onChange={(e) => setBayar(e.target.value)}
+              >
+                <option value="">BPJS &amp; Umum</option>
+                <option value="BPJS">BPJS</option>
+                <option value="UMUM">Umum</option>
+              </select>
             </Field>
           </div>
           {isHorizontal && (

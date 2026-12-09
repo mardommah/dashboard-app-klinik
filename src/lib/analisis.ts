@@ -227,6 +227,7 @@ export interface UmurGenderRow {
 export interface AnalisisFilter {
   poli?: string
   dokter?: string
+  bayar?: string // "BPJS" | "UMUM" | "" (semua)
   semuaStatus?: boolean // true = jangan saring stts/status_bayar (dipakai dashboard)
 }
 

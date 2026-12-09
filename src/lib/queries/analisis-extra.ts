@@ -30,6 +30,9 @@ function scopeSql(f: AnalisisFilter) {
     ? ""
     : " and reg_periksa.stts = 'Sudah' and reg_periksa.status_bayar = 'Sudah Bayar'"
   const params: string[] = []
+  // Sama dengan pembagian BPJS/UMUM di kunjunganPerRange: selain 'BPJ' dihitung Umum.
+  if (f.bayar === "BPJS") sql += " and reg_periksa.kd_pj = 'BPJ'"
+  if (f.bayar === "UMUM") sql += " and reg_periksa.kd_pj <> 'BPJ'"
   if (f.poli) {
     sql +=
       " and reg_periksa.kd_poli in (select kd_poli from poliklinik where nm_poli = ?)"
@@ -43,7 +46,7 @@ function scopeSql(f: AnalisisFilter) {
   return { sql, params }
 }
 
-/** Kunjungan per jenis kelamin per rentang. kode = 'L' | 'P' | '-'. */
+/** Kunjungan rawat jalan per jenis kelamin per rentang. kode = 'L' | 'P' | '-'. */
 export async function genderPerRange(
   ranges: DateRange[],
   f: AnalisisFilter
@@ -55,6 +58,7 @@ export async function genderPerRange(
      from reg_periksa
      inner join pasien on reg_periksa.no_rkm_medis = pasien.no_rkm_medis
      where (reg_periksa.stts <> 'Batal' or reg_periksa.stts is null)
+       and reg_periksa.status_lanjut = 'Ralan'
        and reg_periksa.tgl_registrasi between ? and ? ${s.sql}
      group by idx, kode, nama
      having idx is not null`,
@@ -62,7 +66,7 @@ export async function genderPerRange(
   )
 }
 
-/** Kunjungan per kecamatan domisili pasien (pasien.kd_kec) per rentang. */
+/** Kunjungan rawat jalan per kecamatan domisili pasien (pasien.kd_kec) per rentang. */
 export async function kecamatanPerRange(
   ranges: DateRange[],
   f: AnalisisFilter
@@ -76,6 +80,7 @@ export async function kecamatanPerRange(
      inner join pasien on reg_periksa.no_rkm_medis = pasien.no_rkm_medis
      left join kecamatan on pasien.kd_kec = kecamatan.kd_kec
      where reg_periksa.tgl_registrasi between ? and ? ${s.sql}
+       and reg_periksa.status_lanjut = 'Ralan'
      group by idx, kode, nama
      having idx is not null`,
     [...c.params, ...outerBounds(ranges), ...s.params]
@@ -87,7 +92,38 @@ export async function kecamatanPerRange(
   })
 }
 
-/** Kunjungan per kabupaten/kota domisili pasien (pasien.kd_kab) per rentang, nama dirapikan. */
+/** Kunjungan rawat jalan per poli x kecamatan domisili pasien, dijumlah atas semua rentang. */
+export async function poliKecamatanPerRange(
+  ranges: DateRange[],
+  f: AnalisisFilter
+): Promise<{ poli: string; kecamatan: string; jumlah: number }[]> {
+  const c = rangeCase("reg_periksa.tgl_registrasi", ranges)
+  const s = scopeSql(f)
+  const rows = await query<{ poli: string; kecamatan: string; jumlah: number }>(
+    `select poliklinik.nm_poli as poli, coalesce(kecamatan.nm_kec, '-') as kecamatan, count(*) as jumlah
+     from reg_periksa
+     inner join pasien on reg_periksa.no_rkm_medis = pasien.no_rkm_medis
+     inner join poliklinik on reg_periksa.kd_poli = poliklinik.kd_poli
+     left join kecamatan on pasien.kd_kec = kecamatan.kd_kec
+     where reg_periksa.tgl_registrasi between ? and ? ${s.sql}
+       and reg_periksa.status_lanjut = 'Ralan'
+       and ${c.sql} is not null
+     group by poli, kecamatan`,
+    [...outerBounds(ranges), ...s.params, ...c.params]
+  )
+  // Gabung ejaan kecamatan yang beda (lihat kecamatanPerRange).
+  const map = new Map<string, { poli: string; kecamatan: string; jumlah: number }>()
+  for (const r of rows) {
+    const kecamatan = normalKecamatan(r.kecamatan)
+    const key = `${r.poli}|${kecamatan.replace(/ /g, "")}`
+    const cur = map.get(key) ?? { poli: r.poli, kecamatan, jumlah: 0 }
+    cur.jumlah += Number(r.jumlah)
+    map.set(key, cur)
+  }
+  return [...map.values()]
+}
+
+/** Kunjungan rawat jalan per kabupaten/kota domisili pasien (pasien.kd_kab) per rentang, nama dirapikan. */
 export async function kabupatenPerRange(
   ranges: DateRange[],
   f: AnalisisFilter
@@ -101,6 +137,7 @@ export async function kabupatenPerRange(
      inner join pasien on reg_periksa.no_rkm_medis = pasien.no_rkm_medis
      left join kabupaten on pasien.kd_kab = kabupaten.kd_kab
      where reg_periksa.tgl_registrasi between ? and ? ${s.sql}
+       and reg_periksa.status_lanjut = 'Ralan'
      group by idx, kode, nama
      having idx is not null`,
     [...c.params, ...outerBounds(ranges), ...s.params]
@@ -245,7 +282,8 @@ export async function diagnosaPerRange(
 export async function obatPerRange(
   sumber: "resep" | "jual",
   ranges: DateRange[],
-  f: AnalisisFilter
+  f: AnalisisFilter,
+  status: "Ralan" | "Ranap" = "Ralan" // hanya untuk resep
 ): Promise<CountRow[]> {
   const bounds = outerBounds(ranges)
   if (sumber === "resep") {
@@ -258,11 +296,12 @@ export async function obatPerRange(
          from detail_pemberian_obat
          inner join reg_periksa on detail_pemberian_obat.no_rawat = reg_periksa.no_rawat
          where detail_pemberian_obat.tgl_perawatan between ? and ? ${s.sql}
+           and detail_pemberian_obat.status = ?
        ) x
        inner join databarang on x.kode_brng = databarang.kode_brng
        where x.idx is not null
        group by x.idx, kode, nama`,
-      [...c.params, ...bounds, ...s.params]
+      [...c.params, ...bounds, ...s.params, status]
     )
   }
   if (f.poli || f.dokter) return []
@@ -330,10 +369,11 @@ export async function farmasiPerRange(
   )
 }
 
-/** Kunjungan per rentang x poli x dokter x cara bayar, sesuai format Excel analisis. Semua status_lanjut, kecuali batal. */
+/** Kunjungan per rentang x poli x dokter x cara bayar, sesuai format Excel analisis. Per status_lanjut (default Ralan, sama seperti laporan rawat jalan Khanza), kecuali batal. */
 export async function kunjunganPerRange(
   ranges: DateRange[],
-  f: AnalisisFilter
+  f: AnalisisFilter,
+  statusLanjut: "Ralan" | "Ranap" = "Ralan"
 ): Promise<KunjunganRangeRow[]> {
   const c = rangeCase("reg_periksa.tgl_registrasi", ranges)
   const s = scopeSql(f)
@@ -344,11 +384,12 @@ export async function kunjunganPerRange(
      from reg_periksa
      inner join poliklinik on reg_periksa.kd_poli = poliklinik.kd_poli
      inner join dokter on reg_periksa.kd_dokter = dokter.kd_dokter
-     where (reg_periksa.stts <> 'Batal' or reg_periksa.stts is null)
+     where reg_periksa.status_lanjut = ?
+       and (reg_periksa.stts <> 'Batal' or reg_periksa.stts is null)
        and reg_periksa.tgl_registrasi between ? and ? ${s.sql}
      group by idx, reg_periksa.kd_poli, poliklinik.nm_poli, reg_periksa.kd_dokter, dokter.nm_dokter, bayar
      having idx is not null`,
-    [...c.params, ...outerBounds(ranges), ...s.params]
+    [...c.params, statusLanjut, ...outerBounds(ranges), ...s.params]
   )
   return rows.map((r) => ({
     ...r,
@@ -376,7 +417,8 @@ export async function poliDokterOptions(
  * Umur dari reg_periksa.umurdaftar + sttsumur (Bl/Hr dihitung 0 th). Umur > 120 th = data salah input. */
 export async function umurGenderPerRange(
   ranges: DateRange[],
-  f: AnalisisFilter
+  f: AnalisisFilter,
+  statusLanjut?: "Ralan" | "Ranap" // kosong = semua (dipakai dashboard)
 ): Promise<UmurGenderRow[]> {
   const c = rangeCase("reg_periksa.tgl_registrasi", ranges)
   const s = scopeSql(f)
@@ -398,11 +440,12 @@ export async function umurGenderPerRange(
        from reg_periksa
        inner join pasien on reg_periksa.no_rkm_medis = pasien.no_rkm_medis
        where (reg_periksa.stts <> 'Batal' or reg_periksa.stts is null)
+         ${statusLanjut ? "and reg_periksa.status_lanjut = ?" : ""}
          and reg_periksa.tgl_registrasi between ? and ? ${s.sql}
      ) x
      where idx is not null
      group by kelompok, jk`,
-    [...c.params, ...outerBounds(ranges), ...s.params]
+    [...c.params, ...(statusLanjut ? [statusLanjut] : []), ...outerBounds(ranges), ...s.params]
   )
   return rows.map((r) => ({ ...r, jumlah: Number(r.jumlah) }))
 }

@@ -15,6 +15,7 @@ import {
 } from "@/components/analisis/top-list-card"
 import type { TopItem } from "@/lib/analisis"
 import { TrendChart } from "@/components/analisis/trend-chart"
+import { PoliKecamatanChart } from "@/components/analisis/poli-kecamatan-chart"
 import {
   TableBody,
   TableCell,
@@ -65,8 +66,10 @@ export interface ContentProps {
   lastPartial: boolean // kolom terakhir = periode berjalan (belum lengkap)
   columns: string[]
   table: PivotTable
+  ranapTable: PivotTable
   extra: ExtraData | null
   previousTotal: Cell | null
+  previousRanapTotal: Cell | null
   periodLabel: string
   scope: string
   chartTitle: string
@@ -78,8 +81,10 @@ export function AnalisisContent({
   lastPartial,
   columns,
   table,
+  ranapTable,
   extra,
   previousTotal,
+  previousRanapTotal,
   periodLabel,
   scope,
   chartTitle,
@@ -94,8 +99,17 @@ export function AnalisisContent({
   const change = (k: (c: Cell) => number) =>
     previous ? pctChange(k(current), k(previous)) : null
   const currentTotal = totalOf(current)
+  // Rawat inap: sama seperti rawat jalan, horizontal = total rentang, vertikal = tahun terakhir.
+  const ranapCells = ranapTable.grandTotal.cells
+  const ranapNow = totalOf(
+    mode === "horizontal" ? ranapTable.grandTotal.total : ranapCells[ranapCells.length - 1]
+  )
+  const ranapPrev =
+    mode === "horizontal" ? previousRanapTotal : (ranapCells.at(-2) ?? null)
+  const ranapChange = ranapPrev ? pctChange(ranapNow, totalOf(ranapPrev)) : null
+  const hint = previous ? `${periodLabel}, ${compareLabel}` : periodLabel
   const share = (n: number) =>
-    `${(currentTotal ? (n / currentTotal) * 100 : 0).toLocaleString("id-ID", { maximumFractionDigits: 1 })}% dari total`
+    `${(currentTotal ? (n / currentTotal) * 100 : 0).toLocaleString("id-ID", { maximumFractionDigits: 1 })}% dari rawat jalan`
   const peakIndex = cells.reduce(
     (best, c, i, all) => (totalOf(c) > totalOf(all[best]) ? i : best),
     0
@@ -105,22 +119,38 @@ export function AnalisisContent({
   const insightContext = `${scope} · ${periodLabel}`
   return (
     <InsightContext.Provider value={insightContext}>
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">
         <KpiTile
           label={`Total Kunjungan · ${scope}`}
-          value={currentTotal.toLocaleString("id-ID")}
-          change={change(totalOf)}
-          hint={previous ? `${periodLabel}, ${compareLabel}` : periodLabel}
+          value={(currentTotal + ranapNow).toLocaleString("id-ID")}
+          change={
+            previous && ranapPrev
+              ? pctChange(currentTotal + ranapNow, totalOf(previous) + totalOf(ranapPrev))
+              : null
+          }
+          hint={hint}
         />
         <KpiTile
-          label="BPJS"
+          label="Rawat Jalan"
+          value={currentTotal.toLocaleString("id-ID")}
+          change={change(totalOf)}
+          hint={hint}
+        />
+        <KpiTile
+          label="Rawat Inap"
+          value={ranapNow.toLocaleString("id-ID")}
+          change={ranapChange}
+          hint={hint}
+        />
+        <KpiTile
+          label="BPJS · Rawat Jalan"
           accent="var(--chart-bpjs)"
           value={current.BPJS.toLocaleString("id-ID")}
           change={change((c) => c.BPJS)}
           hint={share(current.BPJS)}
         />
         <KpiTile
-          label="Umum"
+          label="Umum · Rawat Jalan"
           accent="var(--chart-umum)"
           value={current.UMUM.toLocaleString("id-ID")}
           change={change((c) => c.UMUM)}
@@ -137,20 +167,31 @@ export function AnalisisContent({
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
-        <div className="flex flex-col gap-4 xl:col-span-3">
-          <TrendChart
-            lastPartial={lastPartial}
-            title={chartTitle}
-            columns={columns}
-            cells={cells}
-            insight={trendInsight(columns, cells, lastPartial)}
-          />
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <TrendChart
+              lastPartial={lastPartial}
+              title={`${chartTitle} · Rawat Jalan`}
+              description="Pasien rawat jalan, sudah periksa & sudah bayar"
+              columns={columns}
+              cells={cells}
+              insight={trendInsight(columns, cells, lastPartial)}
+            />
+            <TrendChart
+              lastPartial={lastPartial}
+              title={`${chartTitle} · Rawat Inap`}
+              description="Pasien rawat inap, sudah periksa & sudah bayar"
+              columns={columns}
+              cells={ranapTable.grandTotal.cells}
+              insight={trendInsight(columns, ranapTable.grandTotal.cells, lastPartial)}
+            />
+          </div>
           {extra && (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <StackChart
                 lastPartial={lastPartial}
-                title="Kunjungan per Gender"
+                title="Kunjungan per Gender · Rawat Jalan"
                 columns={columns}
                 series={GENDER_SERIES}
                 items={extra.gender}
@@ -189,8 +230,8 @@ export function AnalisisContent({
             </div>
           )}
         </div>
-        {/* Tinggi kolom kanan dikunci = kolom kiri (xl), daftar poli di-scroll di dalam kartu. */}
-        <div className="relative min-h-96 xl:col-span-2">
+        {/* Daftar poli di-scroll di dalam kartu. */}
+        <div>
           <PoliRanking
             table={table}
             insight={[
@@ -205,17 +246,25 @@ export function AnalisisContent({
                 "kunjungan"
               ),
             ]}
-            className="max-h-[36rem] xl:absolute xl:inset-0 xl:max-h-none"
+            className="max-h-[36rem]"
           />
         </div>
       </div>
 
       {extra && (
         <>
-          <AgeGenderChart
-            rows={extra.umurGender}
-            insight={ageInsight(extra.umurGender)}
-          />
+          <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
+            <AgeGenderChart
+              title="Pasien per Kelompok Umur & Gender · Rawat Jalan"
+              rows={extra.umurGender}
+              insight={ageInsight(extra.umurGender)}
+            />
+            <AgeGenderChart
+              title="Pasien per Kelompok Umur & Gender · Rawat Inap"
+              rows={extra.umurGenderRanap}
+              insight={ageInsight(extra.umurGenderRanap)}
+            />
+          </div>
           <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
             <KecamatanMap
               kabupaten={extra.kabupaten}
@@ -223,7 +272,7 @@ export function AnalisisContent({
               color="var(--chart-bpjs)"
             />
             <TopItemsChart
-              title="Kunjungan per Kecamatan"
+              title="Kunjungan per Kecamatan · Rawat Jalan"
               items={extra.kecamatan}
               insight={[
                 ...topListInsight(extra.kecamatan, "kunjungan"),
@@ -239,6 +288,7 @@ export function AnalisisContent({
               lastPartial={lastPartial}
             />
           </div>
+          <PoliKecamatanChart rows={extra.poliKecamatan} />
           <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
             <TopItemsChart
               title="Top Faskes Perujuk (SEP BPJS)"
@@ -268,18 +318,18 @@ export function AnalisisContent({
               lastPartial={lastPartial}
             />
           </div>
-          <TopItemsChart
-            title="SEP Terbit per Poli"
-            items={extra.sepPoli}
-            insight={[
-              ...topListInsight(extra.sepPoli, "SEP"),
-              ...changeInsight(extra.sepPoli, columns, lastPartial, "SEP"),
-            ]}
-            columns={columns}
-            unit="SEP"
-            lastPartial={lastPartial}
-          />
           <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
+            <TopItemsChart
+              title="SEP Terbit per Poli"
+              items={extra.sepPoli}
+              insight={[
+                ...topListInsight(extra.sepPoli, "SEP"),
+                ...changeInsight(extra.sepPoli, columns, lastPartial, "SEP"),
+              ]}
+              columns={columns}
+              unit="SEP"
+              lastPartial={lastPartial}
+            />
             <TopListCard
               title="Top 10 Diagnosa Rawat Jalan"
               items={extra.diagnosaRajal}
@@ -296,6 +346,8 @@ export function AnalisisContent({
               unit="pasien (diagnosa utama)"
               color="var(--chart-bpjs)"
             />
+          </div>
+          <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
             <TopListCard
               title="Top 10 Diagnosa Rawat Inap"
               items={extra.diagnosaRanap}
@@ -313,7 +365,7 @@ export function AnalisisContent({
               color="var(--chart-inhealth)"
             />
             <TopListCard
-              title="Top 10 Obat Resep"
+              title="Top 10 Obat Resep · Rawat Jalan"
               items={extra.obatResep}
               insight={[
                 ...topListInsight(extra.obatResep, "item"),
@@ -322,6 +374,17 @@ export function AnalisisContent({
               columns={columns}
               unit="item obat (resep dokter)"
               color="var(--chart-umum)"
+            />
+            <TopListCard
+              title="Top 10 Obat Resep · Rawat Inap"
+              items={extra.obatResepRanap}
+              insight={[
+                ...topListInsight(extra.obatResepRanap, "item"),
+                ...changeInsight(extra.obatResepRanap, columns, lastPartial, "item"),
+              ]}
+              columns={columns}
+              unit="item obat (resep dokter)"
+              color="var(--chart-inhealth)"
             />
             <TopListCard
               title="Top 10 Obat Jual Bebas"

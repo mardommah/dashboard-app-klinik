@@ -8,6 +8,7 @@ import {
   genderPerRange,
   kabupatenPerRange,
   kecamatanPerRange,
+  poliKecamatanPerRange,
   kunjunganPerRange,
   obatPerRange,
   perujukPerRange,
@@ -46,6 +47,7 @@ export const getAnalisisRange = createServerFn({ method: "GET" })
       ranges?: unknown
       poli?: unknown
       dokter?: unknown
+      bayar?: unknown
       extras?: unknown
     }
     const ranges = d.ranges
@@ -68,6 +70,7 @@ export const getAnalisisRange = createServerFn({ method: "GET" })
       ranges,
       poli: str(d.poli),
       dokter: str(d.dokter),
+      bayar: d.bayar === "BPJS" || d.bayar === "UMUM" ? d.bayar : "",
       extras: d.extras === true,
     }
   })
@@ -77,18 +80,22 @@ export const getAnalisisRange = createServerFn({ method: "GET" })
     return cached(`analisis-range:${JSON.stringify(data)}`, async () => {
       const n = data.ranges.length
       if (!data.extras) {
-        return {
-          kunjungan: await kunjunganPerRange(data.ranges, data),
-          extra: null,
-        }
+        const [kunjungan, ranap] = await Promise.all([
+          kunjunganPerRange(data.ranges, data),
+          kunjunganPerRange(data.ranges, data, "Ranap"),
+        ])
+        return { kunjungan, ranap, extra: null }
       }
       const [
         kunjungan,
+        kunjunganRanap,
         gender,
         umur,
+        umurRanap,
         rajal,
         ranap,
         obatResep,
+        obatResepRanap,
         obatJual,
         farmasi,
         kecamatan,
@@ -96,13 +103,17 @@ export const getAnalisisRange = createServerFn({ method: "GET" })
         sepKlinik,
         sepPoli,
         kabupaten,
+        poliKecamatan,
       ] = await Promise.all([
         kunjunganPerRange(data.ranges, data),
+        kunjunganPerRange(data.ranges, data, "Ranap"),
         genderPerRange(data.ranges, data),
-        umurGenderPerRange(data.ranges, data),
+        umurGenderPerRange(data.ranges, data, "Ralan"),
+        umurGenderPerRange(data.ranges, data, "Ranap"),
         diagnosaPerRange("Ralan", data.ranges, data),
         diagnosaPerRange("Ranap", data.ranges, data),
         obatPerRange("resep", data.ranges, data),
+        obatPerRange("resep", data.ranges, data, "Ranap"),
         obatPerRange("jual", data.ranges, data),
         farmasiPerRange(data.ranges, data),
         kecamatanPerRange(data.ranges, data),
@@ -110,15 +121,19 @@ export const getAnalisisRange = createServerFn({ method: "GET" })
         sepKlinikPerRange(data.ranges, data),
         sepPoliPerRange(data.ranges, data),
         kabupatenPerRange(data.ranges, data),
+        poliKecamatanPerRange(data.ranges, data),
       ])
       return {
         kunjungan,
+        ranap: kunjunganRanap,
         extra: {
           gender: topN(gender, n, 3),
           umurGender: umur,
+          umurGenderRanap: umurRanap,
           diagnosaRajal: topN(rajal, n, FULL_LIST_LIMIT),
           diagnosaRanap: topN(ranap, n, FULL_LIST_LIMIT),
           obatResep: topN(obatResep, n, FULL_LIST_LIMIT),
+          obatResepRanap: topN(obatResepRanap, n, FULL_LIST_LIMIT),
           obatJual: topN(obatJual, n, FULL_LIST_LIMIT),
           farmasi: topN(farmasi, n, 4),
           kecamatan: topN(kecamatan, n, FULL_LIST_LIMIT),
@@ -126,6 +141,7 @@ export const getAnalisisRange = createServerFn({ method: "GET" })
           sepKlinik: topN(sepKlinik, n, 4),
           sepPoli: topN(sepPoli, n, FULL_LIST_LIMIT),
           kabupaten: topN(kabupaten, n, FULL_LIST_LIMIT),
+          poliKecamatan,
         },
       }
     })
