@@ -3,26 +3,34 @@ import { Bar, BarChart, CartesianGrid, LabelList, XAxis } from "recharts"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   ChartContainer,
-  ChartLegend,
   ChartTooltip,
-  ChartTooltipContent
-  
+  ChartTooltipContent,
 } from "@/components/ui/chart"
-import type {ChartConfig} from "@/components/ui/chart";
+import type { ChartConfig } from "@/components/ui/chart"
 import { ToggleLegend } from "@/components/dashboard/toggle-legend"
+import { Segmented } from "@/components/analisis/form-controls"
 import { formatShortDate } from "@/lib/date-range"
-import { CARA_BAYAR_LABEL  } from "@/lib/kd-poli"
-import type {CaraBayarKey} from "@/lib/kd-poli";
+import { CARA_BAYAR_LABEL } from "@/lib/kd-poli"
+import type { CaraBayarKey } from "@/lib/kd-poli"
 import type { DailySeriesPoint } from "@/lib/pivot-daily-series"
 
 const chartConfig: ChartConfig = {
   BPJS: { label: CARA_BAYAR_LABEL.BPJS, color: "var(--chart-bpjs)" },
   UMUM: { label: CARA_BAYAR_LABEL.UMUM, color: "var(--chart-umum)" },
-  INHEALTH: { label: CARA_BAYAR_LABEL.INHEALTH, color: "var(--chart-inhealth)" },
-  ASURANSI_LAIN: { label: CARA_BAYAR_LABEL.ASURANSI_LAIN, color: "var(--chart-asuransi-lain)" },
+  INHEALTH: {
+    label: CARA_BAYAR_LABEL.INHEALTH,
+    color: "var(--chart-inhealth)",
+  },
+  ASURANSI_LAIN: {
+    label: CARA_BAYAR_LABEL.ASURANSI_LAIN,
+    color: "var(--chart-asuransi-lain)",
+  },
 }
 
-const BAR_ORDER: { key: CaraBayarKey; radius: [number, number, number, number] | number }[] = [
+const BAR_ORDER: {
+  key: CaraBayarKey
+  radius: [number, number, number, number] | number
+}[] = [
   { key: "BPJS", radius: 0 },
   { key: "UMUM", radius: 0 },
   { key: "INHEALTH", radius: 0 },
@@ -35,17 +43,18 @@ const LEGEND_ITEMS = BAR_ORDER.map(({ key }) => ({
   colorVar: chartConfig[key].color ?? "",
 }))
 
+/** Kunjungan harian per penjamin (DESIGN.md §5.1): satu kartu, tab per layanan, legend + total di atas plot. */
 export function StackedBarCard({
-  title,
-  icon,
-  data,
+  tabs,
 }: {
-  title: string
-  icon?: React.ReactNode
-  data: DailySeriesPoint[]
+  tabs: { key: string; label: string; data: DailySeriesPoint[] }[]
 }) {
+  const [tab, setTab] = useState(tabs[0].key)
+  const data = (tabs.find((t) => t.key === tab) ?? tabs[0]).data
   const [hidden, setHidden] = useState<Set<string>>(new Set())
-  const hasData = data.some((d) => d.BPJS + d.UMUM + d.INHEALTH + d.ASURANSI_LAIN > 0)
+  const hasData = data.some(
+    (d) => d.BPJS + d.UMUM + d.INHEALTH + d.ASURANSI_LAIN > 0
+  )
 
   function toggle(key: string) {
     setHidden((prev) => {
@@ -57,14 +66,31 @@ export function StackedBarCard({
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          {icon}
-          {title}
-        </CardTitle>
+    <Card className="h-full">
+      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
+        <div>
+          <CardTitle className="text-[15px] font-bold">
+            Kunjungan harian per penjamin
+          </CardTitle>
+          <p className="text-xs text-muted-foreground">7 hari terakhir</p>
+        </div>
+        <Segmented
+          value={tab}
+          onChange={setTab}
+          options={tabs.map((t) => ({ value: t.key, label: t.label }))}
+        />
       </CardHeader>
-      <CardContent>
+      <CardContent className="flex flex-1 flex-col gap-3">
+        <ToggleLegend
+          items={LEGEND_ITEMS.map((it) => ({
+            ...it,
+            label: `${it.label} ${data
+              .reduce((a, d) => a + d[it.key], 0)
+              .toLocaleString("id-ID")}`,
+          }))}
+          hidden={hidden}
+          onToggle={toggle}
+        />
         {!hasData && (
           <div className="flex h-64 items-center justify-center text-sm text-muted-foreground">
             Tidak ada kunjungan pada 7 hari terakhir
@@ -72,10 +98,10 @@ export function StackedBarCard({
         )}
         <ChartContainer
           config={chartConfig}
-          className={hasData ? "aspect-auto h-64 w-full" : "hidden"}
+          className={hasData ? "aspect-auto h-72 w-full" : "hidden"}
         >
           <BarChart data={data} barGap={2}>
-            <CartesianGrid vertical={false} strokeDasharray="3 3" />
+            <CartesianGrid vertical={false} stroke="var(--border)" />
             <XAxis
               dataKey="tanggal"
               tickLine={false}
@@ -84,9 +110,12 @@ export function StackedBarCard({
               tickFormatter={formatShortDate}
             />
             <ChartTooltip
-              content={<ChartTooltipContent labelFormatter={(v) => formatShortDate(String(v))} />}
+              content={
+                <ChartTooltipContent
+                  labelFormatter={(v) => formatShortDate(String(v))}
+                />
+              }
             />
-            <ChartLegend content={<ToggleLegend items={LEGEND_ITEMS} hidden={hidden} onToggle={toggle} />} />
             {BAR_ORDER.map(({ key, radius }) => (
               <Bar
                 key={key}
@@ -101,7 +130,11 @@ export function StackedBarCard({
                   position="center"
                   fontSize={10}
                   fill="white"
-                  formatter={(value) => (Number(value) > 0 ? Number(value).toLocaleString("id-ID") : "")}
+                  formatter={(value) =>
+                    Number(value) > 0
+                      ? Number(value).toLocaleString("id-ID")
+                      : ""
+                  }
                 />
               </Bar>
             ))}

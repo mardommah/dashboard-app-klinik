@@ -204,3 +204,74 @@ export function topListInsight(items: TopItem[], unit: string): string[] {
   }
   return lines
 }
+
+export interface SummaryItem {
+  label: string
+  lines: string[]
+  warn?: boolean // tampil merah (tren turun)
+}
+
+/** 4 insight "Hasil analisis singkat" di bawah tabel pivot (DESIGN.md §7), dihitung dari tabel yang tampil. */
+export function pivotSummary(
+  table: PivotTable,
+  columns: string[],
+  lastPartial: boolean
+): SummaryItem[] {
+  const trend = trendInsight(columns, table.grandTotal.cells, lastPartial)
+  const poli = poliInsight(table)
+  const change = changeInsight(
+    table.groups.map((g) => ({ nama: g.label, counts: g.cells.map(totalOf) })),
+    columns,
+    lastPartial,
+    "kunjungan"
+  )
+  const isBayar = (l: string) =>
+    l.startsWith("BPJS ") || l.startsWith("Porsi BPJS")
+  return [
+    { label: "Tren", lines: trend.filter((l) => !isBayar(l)) },
+    { label: "Poli terbesar", lines: poli.filter((l) => !isBayar(l)) },
+    {
+      label: "Naik / turun",
+      lines: change,
+      warn: change[0]?.includes(": turun"),
+    },
+    { label: "Cara bayar", lines: [...trend, ...poli].filter(isBayar) },
+  ].filter((s) => s.lines.length > 0)
+}
+
+/** 4 insight dashboard (DESIGN.md §7): Tren harian · Penjamin · Diagnosa · Profil pasien.
+ * `days`: kunjungan rawat jalan per hari (hari terakhir = hari ini, masih berjalan). */
+export function dashboardSummary(
+  days: { label: string; BPJS: number; lain: number }[],
+  diagnosa: { nama: string; total: number }[],
+  umurGender: UmurGenderRow[]
+): SummaryItem[] {
+  const trend = trendInsight(
+    days.map((d) => d.label),
+    days.map((d) => ({ BPJS: d.BPJS, UMUM: d.lain })),
+    true
+  ).map((l) => l.replace(/Umum (\d)/, "non-BPJS $1"))
+  const isBayar = (l: string) => l.startsWith("BPJS ")
+  const change = trend.find((l) => l.includes(" dibanding "))
+  return [
+    {
+      label: "Tren harian",
+      lines: trend.filter((l) => !isBayar(l)),
+      warn: change?.includes(": turun"),
+    },
+    { label: "Penjamin", lines: trend.filter(isBayar) },
+    {
+      label: "Diagnosa",
+      lines: topListInsight(
+        diagnosa.map((d) => ({
+          kode: d.nama,
+          nama: d.nama,
+          counts: [],
+          total: d.total,
+        })),
+        "pasien"
+      ).slice(0, 1),
+    },
+    { label: "Profil pasien", lines: ageInsight(umurGender) },
+  ].filter((s) => s.lines.length > 0)
+}

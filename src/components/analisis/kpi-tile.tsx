@@ -1,7 +1,26 @@
 import { TrendingDown, TrendingUp } from "lucide-react"
-import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 import { fmtPct } from "@/components/analisis/format"
+
+/** Satu kartu berisi sel KPI, dipisah garis 1px (DESIGN.md §4 KpiStrip). */
+export function KpiStrip({
+  className,
+  children,
+}: {
+  className?: string
+  children: React.ReactNode
+}) {
+  return (
+    <div
+      className={cn(
+        "grid gap-px overflow-hidden rounded-lg border bg-border",
+        className
+      )}
+    >
+      {children}
+    </div>
+  )
+}
 
 export function KpiTile({
   label,
@@ -17,7 +36,7 @@ export function KpiTile({
   accent?: string
 }) {
   return (
-    <Card size="sm" className="gap-1 px-4">
+    <div className="flex flex-col gap-1.5 bg-card px-5 py-4">
       <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
         {accent && (
           <span
@@ -27,12 +46,14 @@ export function KpiTile({
         )}
         {label}
       </div>
-      <div className="text-2xl font-semibold tabular-nums">{value}</div>
-      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-2xl font-bold tracking-[-0.4px] tabular-nums">
+          {value}
+        </span>
         {change != null && <ChangeBadge value={change} />}
-        {hint}
       </div>
-    </Card>
+      {hint && <div className="text-[11px] text-muted-foreground">{hint}</div>}
+    </div>
   )
 }
 
@@ -43,14 +64,12 @@ export function ChangeBadge({ value }: { value: number }) {
     <span
       className={cn(
         "inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 font-medium tabular-nums",
-        up
-          ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-          : "bg-red-500/10 text-red-700 dark:text-red-400"
+        up ? "bg-up/10 text-up" : "bg-down/10 text-down"
       )}
     >
       <Icon className="size-3" />
       {up ? "+" : ""}
-      {fmtPct(value)}
+      {fmtPct(value).replace("-", "−")}
     </span>
   )
 }

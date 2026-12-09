@@ -71,8 +71,7 @@ export function KecamatanMap({
               <path
                 key={s.kode}
                 d={s.d}
-                fill={n ? color : "var(--muted)"}
-                fillOpacity={n ? 0.15 + 0.85 * (n / max) : 1}
+                fill={n ? seqColor(n / max) : "var(--muted)"}
                 stroke={on ? "var(--foreground)" : "var(--background)"}
                 strokeWidth={on ? 2.5 : 1.5}
                 className="cursor-pointer transition-[stroke-width] outline-none hover:brightness-110 focus-visible:brightness-110"
@@ -98,7 +97,9 @@ export function KecamatanMap({
             x={s.center[0]}
             y={s.center[1]}
             textAnchor="middle"
-            className="pointer-events-none fill-foreground text-[9px] font-medium"
+            // 3 tingkat gelap: teks putih; 2 tingkat terang: teks navy
+            fill={(total.get(s.kode) ?? 0) / max >= 0.4 ? "#ffffff" : "#1e3470"}
+            className="pointer-events-none text-[9px] font-medium"
           >
             {s.nama}
           </text>
@@ -136,7 +137,9 @@ export function KecamatanMap({
   return (
     <Card>
       <CardHeader className="flex items-center justify-between gap-2">
-        <CardTitle className="text-base">Peta Kunjungan Kab. Maros · Rawat Jalan</CardTitle>
+        <CardTitle className="text-base">
+          Peta Kunjungan Kab. Maros · Rawat Jalan
+        </CardTitle>
         <ChartDialog
           title="Peta Kunjungan Kab. Maros · Rawat Jalan"
           render={() => map("mx-auto h-[75vh] w-auto")}
@@ -146,12 +149,15 @@ export function KecamatanMap({
         {map("mx-auto w-full max-w-md")}
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <span>Sedikit</span>
-          <span
-            className="h-2 flex-1 rounded-full"
-            style={{
-              background: `linear-gradient(to right, color-mix(in oklab, ${color} 15%, transparent), ${color})`,
-            }}
-          />
+          <span className="flex h-2 flex-1 overflow-hidden rounded-full">
+            {[5, 4, 3, 2, 1].map((i) => (
+              <span
+                key={i}
+                className="flex-1"
+                style={{ background: `var(--seq-${i})` }}
+              />
+            ))}
+          </span>
           <span>Banyak ({fmt(max)})</span>
         </div>
         <div className="flex flex-col gap-1.5 rounded-lg border p-3 text-sm">
@@ -199,4 +205,9 @@ export function KecamatanMap({
       </CardContent>
     </Card>
   )
+}
+
+/** Skala sekuensial navy 5 tingkat (DESIGN.md §2.2): rasio 0..1 ke --seq-5 (terang) .. --seq-1 (gelap). */
+function seqColor(ratio: number) {
+  return `var(--seq-${5 - Math.min(4, Math.floor(ratio * 5))})`
 }

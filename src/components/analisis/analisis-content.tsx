@@ -4,8 +4,11 @@ import type { getAnalisisRange } from "@/lib/analisis-data"
 import { fullColumnLabel, pctChange, totalOf } from "@/lib/analisis"
 import type { Cell, PivotLine, PivotTable } from "@/lib/analisis"
 import { AgeGenderChart } from "@/components/analisis/age-gender-chart"
-import { InsightContext } from "@/components/analisis/insight-box"
-import { KpiTile } from "@/components/analisis/kpi-tile"
+import {
+  AnalysisSummary,
+  InsightContext,
+} from "@/components/analisis/insight-box"
+import { KpiStrip, KpiTile } from "@/components/analisis/kpi-tile"
 import { PoliRanking } from "@/components/analisis/poli-ranking"
 import { StackChart } from "@/components/analisis/stack-chart"
 import { KecamatanMap } from "@/components/analisis/kecamatan-map"
@@ -32,10 +35,20 @@ import {
   seriesInsight,
   topListInsight,
   trendInsight,
+  pivotSummary,
 } from "@/lib/insight"
 import { cn } from "@/lib/utils"
 
 export type Mode = "horizontal" | "vertikal"
+
+export const TOPIK = {
+  kunjungan: "Kunjungan",
+  demografi: "Demografi",
+  wilayah: "Wilayah",
+  bpjs: "BPJS & Rujukan",
+  farmasi: "Farmasi",
+} as const
+export type Topik = keyof typeof TOPIK
 
 type RangeResult = Awaited<ReturnType<typeof getAnalisisRange>>
 
@@ -74,6 +87,7 @@ export interface ContentProps {
   scope: string
   chartTitle: string
   compareLabel: string
+  topik: Topik
 }
 
 export function AnalisisContent({
@@ -89,6 +103,7 @@ export function AnalisisContent({
   scope,
   chartTitle,
   compareLabel,
+  topik,
 }: ContentProps) {
   // Horizontal: total rentang vs rentang tahun lalu. Vertikal: tahun terakhir vs tahun sebelumnya.
   const cells = table.grandTotal.cells
@@ -102,7 +117,9 @@ export function AnalisisContent({
   // Rawat inap: sama seperti rawat jalan, horizontal = total rentang, vertikal = tahun terakhir.
   const ranapCells = ranapTable.grandTotal.cells
   const ranapNow = totalOf(
-    mode === "horizontal" ? ranapTable.grandTotal.total : ranapCells[ranapCells.length - 1]
+    mode === "horizontal"
+      ? ranapTable.grandTotal.total
+      : ranapCells[ranapCells.length - 1]
   )
   const ranapPrev =
     mode === "horizontal" ? previousRanapTotal : (ranapCells.at(-2) ?? null)
@@ -119,13 +136,16 @@ export function AnalisisContent({
   const insightContext = `${scope} · ${periodLabel}`
   return (
     <InsightContext.Provider value={insightContext}>
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">
+      <KpiStrip className="grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         <KpiTile
           label={`Total Kunjungan · ${scope}`}
           value={(currentTotal + ranapNow).toLocaleString("id-ID")}
           change={
             previous && ranapPrev
-              ? pctChange(currentTotal + ranapNow, totalOf(previous) + totalOf(ranapPrev))
+              ? pctChange(
+                  currentTotal + ranapNow,
+                  totalOf(previous) + totalOf(ranapPrev)
+                )
               : null
           }
           hint={hint}
@@ -165,11 +185,11 @@ export function AnalisisContent({
               : undefined
           }
         />
-      </div>
+      </KpiStrip>
 
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-4">
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      {topik === "kunjungan" && (
+        <>
+          <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
             <TrendChart
               lastPartial={lastPartial}
               title={`${chartTitle} · Rawat Jalan`}
@@ -184,54 +204,13 @@ export function AnalisisContent({
               description="Pasien rawat inap, sudah periksa & sudah bayar"
               columns={columns}
               cells={ranapTable.grandTotal.cells}
-              insight={trendInsight(columns, ranapTable.grandTotal.cells, lastPartial)}
+              insight={trendInsight(
+                columns,
+                ranapTable.grandTotal.cells,
+                lastPartial
+              )}
             />
           </div>
-          {extra && (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <StackChart
-                lastPartial={lastPartial}
-                title="Kunjungan per Gender · Rawat Jalan"
-                columns={columns}
-                series={GENDER_SERIES}
-                items={extra.gender}
-                insight={[
-                  ...seriesInsight(extra.gender, GENDER_LABEL, "kunjungan"),
-                  ...changeInsight(
-                    extra.gender.map((i) => ({
-                      ...i,
-                      nama: GENDER_LABEL[i.kode] ?? i.nama,
-                    })),
-                    columns,
-                    lastPartial,
-                    "kunjungan"
-                  ),
-                ]}
-              />
-              <StackChart
-                lastPartial={lastPartial}
-                title="Farmasi per Kategori (item obat)"
-                columns={columns}
-                series={FARMASI_SERIES}
-                items={extra.farmasi}
-                insight={[
-                  ...seriesInsight(extra.farmasi, FARMASI_LABEL, "item obat"),
-                  ...changeInsight(
-                    extra.farmasi.map((i) => ({
-                      ...i,
-                      nama: FARMASI_LABEL[i.kode] ?? i.nama,
-                    })),
-                    columns,
-                    lastPartial,
-                    "item obat"
-                  ),
-                ]}
-              />
-            </div>
-          )}
-        </div>
-        {/* Daftar poli di-scroll di dalam kartu. */}
-        <div>
           <PoliRanking
             table={table}
             insight={[
@@ -248,12 +227,101 @@ export function AnalisisContent({
             ]}
             className="max-h-[36rem]"
           />
-        </div>
-      </div>
-
-      {extra && (
+          {extra && (
+            <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
+              <TopListCard
+                title="Top 10 Diagnosa Rawat Jalan"
+                items={extra.diagnosaRajal}
+                insight={[
+                  ...topListInsight(extra.diagnosaRajal, "pasien"),
+                  ...changeInsight(
+                    extra.diagnosaRajal,
+                    columns,
+                    lastPartial,
+                    "pasien"
+                  ),
+                ]}
+                columns={columns}
+                unit="pasien (diagnosa utama)"
+                color="var(--chart-bpjs)"
+              />
+              <TopListCard
+                title="Top 10 Diagnosa Rawat Inap"
+                items={extra.diagnosaRanap}
+                insight={[
+                  ...topListInsight(extra.diagnosaRanap, "pasien"),
+                  ...changeInsight(
+                    extra.diagnosaRanap,
+                    columns,
+                    lastPartial,
+                    "pasien"
+                  ),
+                ]}
+                columns={columns}
+                unit="pasien (diagnosa utama)"
+                color="var(--chart-inhealth)"
+              />
+            </div>
+          )}
+          <div className="flex flex-col">
+            <PivotView
+              table={table}
+              columns={columns.map((c) => c.toUpperCase())}
+              title={`Kunjungan per Poli & Dokter · ${periodLabel}`}
+              actions={
+                <button
+                  type="button"
+                  onClick={() => {
+                    const title = `ANALISIS ${mode.toUpperCase()} KUNJUNGAN KLINIK UTAMA SYAMSINAR MAROS`
+                    const html = pivotToExcelHtml(
+                      table,
+                      columns.map((c) => c.toUpperCase()),
+                      title,
+                      `${periodLabel} · ${scope}`
+                    )
+                    const slug = `${mode}-${periodLabel}-${scope}`.replace(
+                      /[^\w-]+/g,
+                      "_"
+                    )
+                    downloadExcel(html, `analisis-kunjungan-${slug}.xls`)
+                  }}
+                  className="flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground hover:bg-primary/90"
+                >
+                  <Download className="size-3.5" />
+                  Unduh Excel
+                </button>
+              }
+            />
+            <AnalysisSummary
+              items={pivotSummary(table, columns, lastPartial)}
+              note={`Dihitung otomatis dari tabel · ikut filter (${scope})`}
+              className="rounded-t-none"
+            />
+          </div>
+        </>
+      )}
+      {topik === "demografi" && extra && (
         <>
-          <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
+          <StackChart
+            lastPartial={lastPartial}
+            title="Kunjungan per Gender · Rawat Jalan"
+            columns={columns}
+            series={GENDER_SERIES}
+            items={extra.gender}
+            insight={[
+              ...seriesInsight(extra.gender, GENDER_LABEL, "kunjungan"),
+              ...changeInsight(
+                extra.gender.map((i) => ({
+                  ...i,
+                  nama: GENDER_LABEL[i.kode] ?? i.nama,
+                })),
+                columns,
+                lastPartial,
+                "kunjungan"
+              ),
+            ]}
+          />
+          <div className="grid grid-cols-1 items-start gap-4">
             <AgeGenderChart
               title="Pasien per Kelompok Umur & Gender · Rawat Jalan"
               rows={extra.umurGender}
@@ -265,6 +333,10 @@ export function AnalisisContent({
               insight={ageInsight(extra.umurGenderRanap)}
             />
           </div>
+        </>
+      )}
+      {topik === "wilayah" && extra && (
+        <>
           <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
             <KecamatanMap
               kabupaten={extra.kabupaten}
@@ -289,6 +361,10 @@ export function AnalisisContent({
             />
           </div>
           <PoliKecamatanChart rows={extra.poliKecamatan} />
+        </>
+      )}
+      {topik === "bpjs" && extra && (
+        <>
           <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
             <TopItemsChart
               title="Top Faskes Perujuk (SEP BPJS)"
@@ -330,40 +406,31 @@ export function AnalisisContent({
               unit="SEP"
               lastPartial={lastPartial}
             />
-            <TopListCard
-              title="Top 10 Diagnosa Rawat Jalan"
-              items={extra.diagnosaRajal}
-              insight={[
-                ...topListInsight(extra.diagnosaRajal, "pasien"),
-                ...changeInsight(
-                  extra.diagnosaRajal,
-                  columns,
-                  lastPartial,
-                  "pasien"
-                ),
-              ]}
-              columns={columns}
-              unit="pasien (diagnosa utama)"
-              color="var(--chart-bpjs)"
-            />
           </div>
+        </>
+      )}
+      {topik === "farmasi" && extra && (
+        <>
+          <StackChart
+            lastPartial={lastPartial}
+            title="Farmasi per Kategori (item obat)"
+            columns={columns}
+            series={FARMASI_SERIES}
+            items={extra.farmasi}
+            insight={[
+              ...seriesInsight(extra.farmasi, FARMASI_LABEL, "item obat"),
+              ...changeInsight(
+                extra.farmasi.map((i) => ({
+                  ...i,
+                  nama: FARMASI_LABEL[i.kode] ?? i.nama,
+                })),
+                columns,
+                lastPartial,
+                "item obat"
+              ),
+            ]}
+          />
           <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
-            <TopListCard
-              title="Top 10 Diagnosa Rawat Inap"
-              items={extra.diagnosaRanap}
-              insight={[
-                ...topListInsight(extra.diagnosaRanap, "pasien"),
-                ...changeInsight(
-                  extra.diagnosaRanap,
-                  columns,
-                  lastPartial,
-                  "pasien"
-                ),
-              ]}
-              columns={columns}
-              unit="pasien (diagnosa utama)"
-              color="var(--chart-inhealth)"
-            />
             <TopListCard
               title="Top 10 Obat Resep · Rawat Jalan"
               items={extra.obatResep}
@@ -380,7 +447,12 @@ export function AnalisisContent({
               items={extra.obatResepRanap}
               insight={[
                 ...topListInsight(extra.obatResepRanap, "item"),
-                ...changeInsight(extra.obatResepRanap, columns, lastPartial, "item"),
+                ...changeInsight(
+                  extra.obatResepRanap,
+                  columns,
+                  lastPartial,
+                  "item"
+                ),
               ]}
               columns={columns}
               unit="item obat (resep dokter)"
@@ -404,41 +476,6 @@ export function AnalisisContent({
           </div>
         </>
       )}
-
-      <details className="group rounded-xl ring-1 ring-foreground/10">
-        <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-sm font-medium">
-          <ChevronDown className="size-4 -rotate-90 transition-transform group-open:rotate-0" />
-          Tabel lengkap (format Excel)
-          <button
-            type="button"
-            onClick={(e) => {
-              e.preventDefault() // jangan ikut buka/tutup <details>
-              const title = `ANALISIS ${mode.toUpperCase()} KUNJUNGAN KLINIK UTAMA SYAMSINAR MAROS`
-              const html = pivotToExcelHtml(
-                table,
-                columns.map((c) => c.toUpperCase()),
-                title,
-                `${periodLabel} · ${scope}`
-              )
-              const slug = `${mode}-${periodLabel}-${scope}`.replace(
-                /[^\w-]+/g,
-                "_"
-              )
-              downloadExcel(html, `analisis-kunjungan-${slug}.xls`)
-            }}
-            className="ml-auto flex h-8 items-center gap-1.5 rounded-md border bg-background px-3 text-xs font-medium hover:bg-muted"
-          >
-            <Download className="size-3.5" />
-            Unduh Excel
-          </button>
-        </summary>
-        <div className="px-4 pb-4">
-          <PivotView
-            table={table}
-            columns={columns.map((c) => c.toUpperCase())}
-          />
-        </div>
-      </details>
     </InsightContext.Provider>
   )
 }
@@ -446,9 +483,13 @@ export function AnalisisContent({
 function PivotView({
   table,
   columns,
+  title,
+  actions,
 }: {
   table: PivotTable
   columns: string[]
+  title: string
+  actions: React.ReactNode
 }) {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
   const toggle = (label: string) =>
@@ -465,68 +506,94 @@ function PivotView({
     )
   }
   const allColumns = [...columns, "TOTAL"]
+  const allClosed = collapsed.size === table.groups.length
   return (
-    <TopScrollTable>
-      <TableHeader className="sticky top-0 z-20 bg-muted shadow-[0_1px_0_var(--border)] [&_th]:h-9 [&_th]:font-semibold [&_th]:tracking-wide">
-        <TableRow>
-          <TableHead
-            rowSpan={2}
-            className="sticky left-0 z-30 min-w-48 bg-muted"
-          >
-            NAMA POLI
-          </TableHead>
-          {allColumns.map((c) => (
-            <TableHead key={c} colSpan={2} className="border-l text-center">
-              {c}
+    <section className="flex flex-col gap-4 rounded-t-lg border border-b-0 bg-card p-5">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="mr-auto">
+          <h2 className="text-[15px] font-bold">{title}</h2>
+          <p className="text-xs text-muted-foreground">
+            Klik nama poli untuk buka/tutup daftar dokter
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() =>
+            setCollapsed(
+              allClosed ? new Set() : new Set(table.groups.map((g) => g.label))
+            )
+          }
+          className="flex h-8 items-center gap-1.5 rounded-md border bg-card px-3 text-xs font-medium hover:bg-muted"
+        >
+          <ChevronDown
+            className={allClosed ? "size-3.5 -rotate-90" : "size-3.5"}
+          />
+          {allClosed ? "Buka semua" : "Tutup semua"}
+        </button>
+        {actions}
+      </div>
+      <TopScrollTable>
+        <TableHeader className="sticky top-0 z-20 bg-muted shadow-[0_1px_0_var(--border)] [&_th]:h-9 [&_th]:text-[10px] [&_th]:font-bold [&_th]:tracking-[0.6px] [&_th]:text-muted-foreground">
+          <TableRow>
+            <TableHead
+              rowSpan={2}
+              className="sticky left-0 z-30 min-w-48 bg-muted"
+            >
+              NAMA POLI
             </TableHead>
-          ))}
-          <TableHead rowSpan={2} className="border-l text-right">
-            TOTAL SELURUHNYA
-          </TableHead>
-        </TableRow>
-        <TableRow>
-          {allColumns.flatMap((c) => [
-            <TableHead
-              key={`${c}-b`}
-              className="border-l text-right text-[var(--chart-bpjs)]"
-            >
-              BPJS
-            </TableHead>,
-            <TableHead
-              key={`${c}-u`}
-              className="text-right text-[var(--chart-umum)]"
-            >
-              UMUM
-            </TableHead>,
-          ])}
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {table.groups.flatMap((g) => [
-          <PivotRow
-            key={g.label}
-            line={g}
-            open={!collapsed.has(g.label)}
-            onToggle={() => toggle(g.label)}
-            className="bg-secondary font-semibold hover:bg-secondary has-aria-expanded:bg-secondary [&>td:first-child]:border-l-2 [&>td:first-child]:border-l-primary"
-          />,
-          ...(collapsed.has(g.label) ? [] : g.dokter).map((d) => (
+            {allColumns.map((c) => (
+              <TableHead key={c} colSpan={2} className="border-l text-center">
+                {c}
+              </TableHead>
+            ))}
+            <TableHead rowSpan={2} className="border-l text-right">
+              TOTAL SELURUHNYA
+            </TableHead>
+          </TableRow>
+          <TableRow>
+            {allColumns.flatMap((c) => [
+              <TableHead
+                key={`${c}-b`}
+                className="border-l text-right text-[var(--chart-bpjs)]"
+              >
+                BPJS
+              </TableHead>,
+              <TableHead
+                key={`${c}-u`}
+                className="text-right text-[var(--chart-umum)]"
+              >
+                UMUM
+              </TableHead>,
+            ])}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {table.groups.flatMap((g) => [
             <PivotRow
-              key={`${g.label}/${d.label}`}
-              line={d}
-              indent
-              className="bg-card even:bg-muted hover:bg-accent"
-            />
-          )),
-        ])}
-      </TableBody>
-      <TableFooter className="sticky bottom-0 z-20 shadow-[0_-1px_0_var(--border)]">
-        <PivotRow
-          line={table.grandTotal}
-          className="bg-primary font-bold text-primary-foreground hover:bg-primary"
-        />
-      </TableFooter>
-    </TopScrollTable>
+              key={g.label}
+              line={g}
+              open={!collapsed.has(g.label)}
+              onToggle={() => toggle(g.label)}
+              className="bg-[#F6F7FA] font-semibold hover:bg-[#F6F7FA] has-aria-expanded:bg-[#F6F7FA] dark:bg-muted dark:hover:bg-muted [&>td:first-child]:border-l-2 [&>td:first-child]:border-l-primary"
+            />,
+            ...(collapsed.has(g.label) ? [] : g.dokter).map((d) => (
+              <PivotRow
+                key={`${g.label}/${d.label}`}
+                line={d}
+                indent
+                className="bg-card text-muted-foreground hover:bg-accent"
+              />
+            )),
+          ])}
+        </TableBody>
+        <TableFooter className="sticky bottom-0 z-20 shadow-[0_-1px_0_var(--border)]">
+          <PivotRow
+            line={table.grandTotal}
+            className="bg-brand-dark font-bold text-white hover:bg-brand-dark"
+          />
+        </TableFooter>
+      </TopScrollTable>
+    </section>
   )
 }
 
@@ -602,7 +669,7 @@ function PivotRow({
       <TableCell
         className={cn(
           "sticky left-0 z-10 bg-inherit shadow-[1px_0_0_var(--border)]",
-          indent && "pl-6 text-muted-foreground"
+          indent && "pl-8 text-muted-foreground"
         )}
       >
         {onToggle ? (

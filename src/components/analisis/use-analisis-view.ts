@@ -13,7 +13,7 @@ interface RangeInput {
 }
 
 /** Ambil data server tiap kali input berubah; hasil lama dibuang kalau input sudah ganti. */
-type ViewMeta = Omit<ContentProps, "table" | "ranapTable" | "extra" | "previousTotal" | "previousRanapTotal">
+type ViewMeta = Omit<ContentProps, "table" | "ranapTable" | "extra" | "previousTotal" | "previousRanapTotal" | "topik">
 
 /** Ambil data utama + pembanding sekaligus. Selama filter baru dimuat, tampilan lama tetap
  * ditampilkan (redup) supaya transisi halus, lalu diganti utuh begitu data baru siap. */
@@ -23,7 +23,7 @@ export function useAnalisisView(
   meta: ViewMeta
 ) {
   const key = JSON.stringify([input, compareInput])
-  const [view, setView] = useState<{ key: string; props: ContentProps } | null>(
+  const [view, setView] = useState<{ key: string; props: Omit<ContentProps, "topik"> } | null>(
     null
   )
   const [errorKey, setErrorKey] = useState<string | null>(null)

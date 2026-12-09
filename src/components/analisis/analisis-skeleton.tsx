@@ -25,7 +25,7 @@ function SkeletonCard({
   return (
     <div
       className={cn(
-        "flex flex-col gap-4 rounded-xl p-4 ring-1 ring-foreground/10",
+        "flex flex-col gap-4 rounded-lg border bg-card p-5",
         className
       )}
     >

@@ -4,65 +4,79 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --radius: 0.75rem;
+  --background: #f4f5f8;
+  --foreground: #151a26;
+  --card: #ffffff;
+  --card-foreground: #151a26;
+  --popover: #ffffff;
+  --popover-foreground: #151a26;
+  --primary: #2f4fa2;
+  --primary-foreground: #ffffff;
+  --secondary: #eaeef8;
+  --secondary-foreground: #121b33;
+  --muted: #f4f5f8;
+  --muted-foreground: #5e6678;
+  --accent: #eaeef8;
+  --accent-foreground: #121b33;
+  --destructive: #c2372f;
+  --border: #e2e5ec;
+  --input: #e2e5ec;
+  --ring: #2f4fa2;
+  --brand-soft: #eaeef8;
+  --brand-dark: #121b33;
+  --up: #0f8a4f;
+  --down: #c2372f;
 
-  /* Kategorikal, urutan tetap (blue/aqua/yellow/green) — validated dgn dataviz skill validate_palette.js */
-  --chart-bpjs: #2a78d6;
-  --chart-umum: #1baf7a;
-  --chart-inhealth: #eda100;
-  --chart-asuransi-lain: #008300;
-  --chart-gender-l: #2a78d6;
-  --chart-gender-p: #e87ba4;
+  /* Kategorikal (DESIGN.md §2.2): satu warna = satu arti */
+  --chart-bpjs: #2563c9;
+  --chart-umum: #14a37f;
+  --chart-inhealth: #e0a000;
+  --chart-asuransi-lain: #8a9897;
+  --chart-gender-l: #3b82c4;
+  --chart-gender-p: #d9577e;
   --chart-gender-unknown: #8a8a86;
   --chart-lab: #4a3aa7;
   --chart-homecare: #e34948;
   --chart-vaksin: #eb6834;
+  --seq-1: #1e3470;
+  --seq-2: #2f4fa2;
+  --seq-3: #6f8bd0;
+  --seq-4: #a9bae4;
+  --seq-5: #dce3f3;
 }
 
+/* Dark diturunkan dari token light (DESIGN.md §2.5) */
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --background: #0e1424;
+  --foreground: #e8ebf3;
+  --card: #1a2238;
+  --card-foreground: #e8ebf3;
+  --popover: #1a2238;
+  --popover-foreground: #e8ebf3;
+  --primary: #6f8bd0;
+  --primary-foreground: #0e1424;
+  --secondary: #243052;
+  --secondary-foreground: #dce3f3;
+  --muted: #141b2e;
+  --muted-foreground: #9aa3b8;
+  --accent: #243052;
+  --accent-foreground: #dce3f3;
+  --destructive: #e66767;
+  --border: #2a3450;
+  --input: #2a3450;
+  --ring: #6f8bd0;
+  --brand-soft: #1f2a48;
+  --brand-dark: #0a0f1c;
+  --up: #34c17f;
+  --down: #e66767;
 
-  --chart-bpjs: #3987e5;
-  --chart-umum: #199e70;
-  --chart-inhealth: #c98500;
-  --chart-asuransi-lain: #008300;
-  --chart-gender-l: #3987e5;
-  --chart-gender-p: #d55181;
+  --chart-bpjs: #4a85e0;
+  --chart-umum: #1fb48c;
+  --chart-inhealth: #e0a000;
+  --chart-asuransi-lain: #8a9897;
+  --chart-gender-l: #5b9bd8;
+  --chart-gender-p: #e07094;
   --chart-gender-unknown: #a5a49a;
   --chart-lab: #9085e9;
   --chart-homecare: #e66767;
@@ -93,6 +107,11 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-dark: var(--brand-dark);
+  --color-up: var(--up);
+  --color-down: var(--down);
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {
@@ -100,7 +119,8 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background font-sans text-foreground;
+    font-variant-numeric: tabular-nums;
   }
 }
 

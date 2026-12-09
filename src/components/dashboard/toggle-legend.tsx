@@ -15,7 +15,7 @@ export function ToggleLegend({
   onToggle: (key: string) => void
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 pt-3 text-xs">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
       {items.map(({ key, label, colorVar }) => {
         const isHidden = hidden.has(key)
         return (
@@ -26,8 +26,12 @@ export function ToggleLegend({
             className={`flex cursor-pointer items-center gap-1.5 ${isHidden ? "text-muted-foreground/50 line-through" : "text-foreground"}`}
           >
             <span
-              className="h-2 w-2 shrink-0 rounded-[2px]"
-              style={{ backgroundColor: isHidden ? "var(--muted-foreground)" : colorVar }}
+              className="size-2.5 shrink-0 rounded-[3px]"
+              style={{
+                backgroundColor: isHidden
+                  ? "var(--muted-foreground)"
+                  : colorVar,
+              }}
             />
             {label}
           </button>
