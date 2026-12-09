@@ -1,4 +1,4 @@
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"
+import { Bar, BarChart, CartesianGrid, LabelList, XAxis, YAxis } from "recharts"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   ChartContainer,
@@ -10,13 +10,8 @@ import {
 import type { ChartConfig } from "@/components/ui/chart"
 import { fmt } from "@/components/analisis/format"
 
-const COLORS = [
-  "var(--chart-bpjs)",
-  "var(--chart-inhealth)",
-  "var(--chart-asuransi-lain)",
-  "var(--chart-lab)",
-  "var(--chart-homecare)",
-]
+// 5 kecamatan: skala navy (sekuensial, urut terbanyak); Lainnya abu muda supaya tidak mendominasi.
+const COLORS = ["var(--seq-1)", "var(--seq-2)", "var(--seq-3)", "var(--seq-4)", "var(--seq-5)"]
 
 /** Asal kecamatan pasien per poli: bar bertumpuk, 5 kecamatan teratas (semua poli) + Lainnya. */
 export function PoliKecamatanChart({
@@ -32,7 +27,7 @@ export function PoliKecamatanChart({
   const config: ChartConfig = Object.fromEntries(
     top.map((k, i) => [`s${i}`, { label: k, color: COLORS[i] }])
   )
-  config.s5 = { label: "Lainnya", color: "var(--muted-foreground)" }
+  config.s5 = { label: "Lainnya", color: "#C4CCDD" }
 
   const byPoli = new Map<string, Record<string, number | string>>()
   for (const r of rows) {
@@ -49,7 +44,7 @@ export function PoliKecamatanChart({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Asal Kecamatan Pasien per Poli · Rawat Jalan</CardTitle>
+        <CardTitle className="text-[15px] font-bold">Asal Kecamatan Pasien per Poli · Rawat Jalan</CardTitle>
         <CardDescription>5 kecamatan terbanyak, sisanya digabung "Lainnya"</CardDescription>
       </CardHeader>
       <CardContent>
@@ -59,31 +54,42 @@ export function PoliKecamatanChart({
           <ChartContainer
             config={config}
             className="w-full"
-            style={{ height: Math.max(160, data.length * 32 + 60) }}
+            style={{ height: Math.max(160, data.length * 30 + 70) }}
           >
-            <BarChart data={data} layout="vertical" margin={{ left: 4, right: 12 }}>
-              <CartesianGrid horizontal={false} strokeDasharray="3 3" />
+            <BarChart data={data} layout="vertical" margin={{ left: 4, right: 48 }} barCategoryGap={6}>
+              <CartesianGrid horizontal={false} stroke="var(--border)" />
               <XAxis type="number" tickLine={false} axisLine={false} tickFormatter={(v: number) => fmt(v)} />
               <YAxis
                 type="category"
                 dataKey="poli"
                 tickLine={false}
                 axisLine={false}
-                width={110}
+                width={170}
                 fontSize={11}
-                // Nama poli panjang dipotong supaya bar tetap lebar di layar HP; nama lengkap ada di tooltip.
-                tickFormatter={(v: string) => (v.length > 18 ? `${v.slice(0, 17)}…` : v)}
+                interval={0}
+                // Satu baris; nama panjang dipotong, nama lengkap ada di tooltip.
+                tickFormatter={(v: string) => (v.length > 26 ? `${v.slice(0, 25)}…` : v)}
               />
               <ChartTooltip content={<ChartTooltipContent />} />
-              <ChartLegend content={<ChartLegendContent />} />
+              <ChartLegend verticalAlign="top" content={<ChartLegendContent className="pb-3" />} />
               {keys.map((k, i) => (
                 <Bar
                   key={k}
                   dataKey={k}
                   stackId="a"
                   fill={`var(--color-${k})`}
-                  radius={i === keys.length - 1 ? [0, 4, 4, 0] : 0}
-                />
+                  radius={i === keys.length - 1 ? [0, 3, 3, 0] : 0}
+                >
+                  {i === keys.length - 1 && (
+                    <LabelList
+                      dataKey="total"
+                      position="right"
+                      fontSize={11}
+                      className="fill-foreground font-semibold"
+                      formatter={(v) => fmt(Number(v))}
+                    />
+                  )}
+                </Bar>
               ))}
             </BarChart>
           </ChartContainer>

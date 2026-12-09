@@ -337,7 +337,7 @@ export function AnalisisContent({
       )}
       {topik === "wilayah" && extra && (
         <>
-          <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 items-start gap-4">
             <KecamatanMap
               kabupaten={extra.kabupaten}
               items={extra.kecamatan}

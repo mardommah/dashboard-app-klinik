@@ -101,6 +101,8 @@ export function SeriesChart({
   }
 
   const labelFor = makeLabelResolver(data.length)
+  // >2 garis/area: label angka tiap titik saling tumpuk, nilai cukup lewat tooltip.
+  const pointLabels = keys.length <= 2
   const axes = (
     <>
       <CartesianGrid vertical={false} strokeDasharray="3 3" />
@@ -139,7 +141,9 @@ export function SeriesChart({
               strokeWidth={2}
               dot={{ r: 3 }}
             >
-              <LabelList dataKey={k} content={labelFor(k)} />
+              {pointLabels && (
+                <LabelList dataKey={k} content={labelFor(k)} />
+              )}
             </Line>
           ) : type === "area" ? (
             <Area
@@ -151,7 +155,9 @@ export function SeriesChart({
               fill={`var(--color-${k})`}
               fillOpacity={0.35}
             >
-              <LabelList dataKey={k} content={labelFor(k)} />
+              {pointLabels && (
+                <LabelList dataKey={k} content={labelFor(k)} />
+              )}
             </Area>
           ) : (
             <Bar
