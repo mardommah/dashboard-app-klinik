@@ -1,58 +1,103 @@
-import type { PivotLine, PivotTable } from "@/lib/analisis"
+import type { Cell, CellObject, Row } from "write-excel-file/browser"
+import type { Report, ReportRow, ReportTable } from "@/lib/report"
 
-const esc = (v: string | number) =>
-  String(v).replace(
-    /[&<>"]/g,
-    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] ?? c
-  )
+// Font ditulis eksplisit: tanpa ini sel tebal memakai font lain dari sel biasa.
+export const EXCEL_OPTIONS = { fontFamily: "Calibri", fontSize: 11 }
 
-function row(line: PivotLine, style = "") {
-  const cells = [...line.cells, line.total]
-    .flatMap((c) => [c.BPJS, c.UMUM])
-    .map((n) => `<td style="${style}">${n}</td>`)
-    .join("")
-  return `<tr><td style="${style}">${esc(line.label)}</td>${cells}<td style="font-weight:bold;${style}">${
-    line.total.BPJS + line.total.UMUM
-  }</td></tr>`
+const BORDER = { borderStyle: "thin", borderColor: "#D5DAE5" } as const
+type Style = Omit<CellObject, "value" | "type">
+const HEAD: Style = {
+  ...BORDER,
+  fontWeight: "bold",
+  align: "center",
+  alignVertical: "center",
+  backgroundColor: "#E5E7EB",
+  wrap: true,
+}
+const ROW_STYLE: Record<NonNullable<ReportRow["kind"]>, Style> = {
+  group: { fontWeight: "bold", backgroundColor: "#F3F4F6" },
+  detail: {},
+  total: { fontWeight: "bold", backgroundColor: "#E5E7EB" },
 }
 
-/** Tabel pivot ke HTML yang dibuka Excel sbg spreadsheet (header bertingkat via colspan/rowspan).
- * shortcut: format .xls berbasis HTML, Excel menampilkan peringatan format saat dibuka. Ganti ke .xlsx asli (exceljs) kalau dependency boleh ditambah. */
-export function pivotToExcelHtml(
-  table: PivotTable,
-  columns: string[],
-  title: string,
-  subtitle: string
-): string {
-  const allColumns = [...columns, "TOTAL"]
-  const span = allColumns.length * 2 + 2
-  const th =
-    'style="background:#e5e7eb;font-weight:bold;text-align:center;border:1px solid #999"'
-  const group = "background:#f3f4f6;font-weight:bold"
-  const body = table.groups
-    .flatMap((g) => [
-      row(g, group),
-      ...g.dokter.map((d) => row({ ...d, label: `    ${d.label}` })),
-    ])
-    .join("")
-  return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body>
-<table border="1">
-<tr><td colspan="${span}" style="font-weight:bold;font-size:14pt">${esc(title)}</td></tr>
-<tr><td colspan="${span}">${esc(subtitle)}</td></tr>
-<tr><th rowspan="2" ${th}>NAMA POLI</th>${allColumns.map((c) => `<th colspan="2" ${th}>${esc(c)}</th>`).join("")}<th rowspan="2" ${th}>TOTAL SELURUHNYA</th></tr>
-<tr>${allColumns.map(() => `<th ${th}>BPJS</th><th ${th}>UMUM</th>`).join("")}</tr>
-${body}
-${row(table.grandTotal, "background:#e5e7eb;font-weight:bold")}
-</table></body></html>`
+function headerRows(t: ReportTable): Row[] {
+  const twoRows = t.columns.some((c) => c.sub)
+  const rowSpan = twoRows ? 2 : 1
+  const top: Row = t.labels.map((value) => ({ ...HEAD, value, rowSpan }))
+  const bottom: Row = t.labels.map(() => null)
+  for (const c of t.columns) {
+    if (c.sub) {
+      top.push({ ...HEAD, value: c.label, columnSpan: c.sub.length })
+      top.push(...c.sub.slice(1).map(() => null)) // sel yang tertutup columnSpan
+      bottom.push(...c.sub.map((value) => ({ ...HEAD, value })))
+    } else {
+      top.push({ ...HEAD, value: c.label, rowSpan })
+      bottom.push(null)
+    }
+  }
+  return twoRows ? [top, bottom] : [top]
 }
 
-export function downloadExcel(html: string, filename: string) {
-  const url = URL.createObjectURL(
-    new Blob(["﻿", html], { type: "application/vnd.ms-excel" })
+function bodyRow(t: ReportTable, row: ReportRow): Row {
+  const style = { ...BORDER, ...(row.kind && ROW_STYLE[row.kind]) }
+  const label = (value: string | number): Cell =>
+    typeof value === "number"
+      ? { ...style, value }
+      : {
+          ...style,
+          value,
+          type: String,
+          ...(row.kind === "detail" && { align: "left", indent: 2 }),
+        }
+  return [
+    ...row.labels.map(label),
+    ...row.values.flatMap((group, i) =>
+      group.map((value): Cell =>
+        value === null
+          ? { ...style, value: "-", align: "right" }
+          : {
+              ...style,
+              value,
+              format: t.columns[i].percent ? "0.0%" : "#,##0",
+            }
+      )
+    ),
+  ]
+}
+
+/** Satu sheet per tabel: judul, keterangan, header (beku saat digulir), lalu data. */
+export function toSheets(report: Report) {
+  return report.tables.map((t) => {
+    const intro: Row[] = [
+      [{ value: t.title, fontWeight: "bold", fontSize: 14 }],
+      [`${report.title} · ${report.subtitle}`],
+      [t.note ?? null],
+    ]
+    const head = headerRows(t)
+    const body = t.rows.length
+      ? t.rows.map((r) => bodyRow(t, r))
+      : [["Tidak ada data."]]
+    return {
+      sheet: t.sheet,
+      data: [...intro, ...head, ...body],
+      columns: [
+        ...t.labels.map((l) => ({
+          width: l === "No" ? 6 : l === "Kode" ? 14 : 42,
+        })),
+        ...t.columns.flatMap((c) =>
+          (c.sub ?? [c.label]).map(() => ({ width: 13 }))
+        ),
+      ],
+      stickyRowsCount: intro.length + head.length,
+      orientation: "landscape" as const,
+    }
+  })
+}
+
+/** Unduh laporan sebagai .xlsx. Library dimuat saat tombol diklik supaya bundle halaman tetap kecil. */
+export async function downloadExcel(report: Report) {
+  const { default: writeXlsxFile } = await import("write-excel-file/browser")
+  await writeXlsxFile(toSheets(report), EXCEL_OPTIONS).toFile(
+    `${report.filename}.xlsx`
   )
-  const a = document.createElement("a")
-  a.href = url
-  a.download = filename
-  a.click()
-  URL.revokeObjectURL(url)
 }

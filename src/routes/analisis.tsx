@@ -26,6 +26,8 @@ import {
   ModeSwitch,
   Segmented,
 } from "@/components/analisis/form-controls"
+import { ExportButtons } from "@/components/analisis/export-buttons"
+import { buildReport } from "@/lib/report"
 import { useAnalisisView } from "@/components/analisis/use-analisis-view"
 import { AnalisisSkeleton } from "@/components/analisis/analisis-skeleton"
 import { AnalisisContent, TOPIK } from "@/components/analisis/analisis-content"
@@ -142,13 +144,25 @@ function AnalisisPage() {
     }
   )
 
+  const title = `Analisis ${TOPIK[topik]}`
+  const subtitle = `${scopeLabel} · ${isHorizontal ? `${formatTanggal(start)} s.d. ${formatTanggal(end)}` : `${periodNames(granularity)[periode]}, ${years[0]} s.d. ${years[years.length - 1]}`}`
+  const readyView = !loading && !error ? view : null
+
   const presetActive = (r: DateRange) => r[0] === start && r[1] === end
 
   return (
     <AppShell user={user}>
       <PageHeader
-        title={`Analisis ${TOPIK[topik]}`}
-        subtitle={`${scopeLabel} · ${isHorizontal ? `${formatTanggal(start)} s.d. ${formatTanggal(end)}` : `${periodNames(granularity)[periode]}, ${years[0]} s.d. ${years[years.length - 1]}`}`}
+        title={title}
+        subtitle={subtitle}
+        actions={
+          <ExportButtons
+            getReport={
+              readyView &&
+              (() => buildReport({ ...readyView, topik }, title, subtitle))
+            }
+          />
+        }
       />
 
       <div className="rounded-lg border bg-card">
@@ -375,13 +389,13 @@ function AnalisisPage() {
         </div>
       </div>
 
-      {view && !loading && !error ? (
+      {readyView ? (
         // key baru tiap data baru supaya animasi fade-in berjalan lagi
         <div
           key={viewKey}
           className="flex animate-in flex-col gap-4 duration-500 fade-in"
         >
-          <AnalisisContent {...view} topik={topik} />
+          <AnalisisContent {...readyView} topik={topik} />
         </div>
       ) : (
         <AnalisisSkeleton error={error} />

@@ -1,8 +1,15 @@
 import { useEffect, useRef, useState } from "react"
-import { ChartColumn, ChevronDown, Download, List } from "lucide-react"
+import { ChartColumn, ChevronDown, List } from "lucide-react"
 import type { getAnalisisRange } from "@/lib/analisis-data"
-import { fullColumnLabel, pctChange, totalOf } from "@/lib/analisis"
-import type { Cell, PivotLine, PivotTable } from "@/lib/analisis"
+import {
+  FARMASI_LABEL,
+  GENDER_LABEL,
+  fullColumnLabel,
+  kpiTotals,
+  pctChange,
+  totalOf,
+} from "@/lib/analisis"
+import type { Cell, PivotLine, PivotTable, TopItem } from "@/lib/analisis"
 import { AgeGenderChart } from "@/components/analisis/age-gender-chart"
 import {
   AnalysisSummary,
@@ -16,7 +23,6 @@ import {
   FullListDialog,
   TopListCard,
 } from "@/components/analisis/top-list-card"
-import type { TopItem } from "@/lib/analisis"
 import { TrendChart } from "@/components/analisis/trend-chart"
 import { PoliKecamatanChart } from "@/components/analisis/poli-kecamatan-chart"
 import {
@@ -27,7 +33,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { downloadExcel, pivotToExcelHtml } from "@/lib/export-excel"
 import {
   ageInsight,
   changeInsight,
@@ -55,24 +60,16 @@ type RangeResult = Awaited<ReturnType<typeof getAnalisisRange>>
 type ExtraData = NonNullable<RangeResult["extra"]>
 
 const GENDER_SERIES = [
-  { key: "L", label: "Laki-laki", color: "var(--chart-gender-l)" },
-  { key: "P", label: "Perempuan", color: "var(--chart-gender-p)" },
+  { key: "L", label: GENDER_LABEL.L, color: "var(--chart-gender-l)" },
+  { key: "P", label: GENDER_LABEL.P, color: "var(--chart-gender-p)" },
 ]
 
 const FARMASI_SERIES = [
-  { key: "Poliklinik", label: "Poliklinik", color: "var(--chart-bpjs)" },
-  { key: "IGD", label: "IGD", color: "var(--chart-umum)" },
-  { key: "RInap", label: "R.Inap", color: "var(--chart-inhealth)" },
-  { key: "Langsung", label: "Langsung", color: "var(--chart-asuransi-lain)" },
+  { key: "Poliklinik", label: FARMASI_LABEL.Poliklinik, color: "var(--chart-bpjs)" },
+  { key: "IGD", label: FARMASI_LABEL.IGD, color: "var(--chart-umum)" },
+  { key: "RInap", label: FARMASI_LABEL.RInap, color: "var(--chart-inhealth)" },
+  { key: "Langsung", label: FARMASI_LABEL.Langsung, color: "var(--chart-asuransi-lain)" },
 ]
-
-const GENDER_LABEL = Object.fromEntries(
-  GENDER_SERIES.map((x) => [x.key, x.label])
-)
-
-const FARMASI_LABEL = Object.fromEntries(
-  FARMASI_SERIES.map((x) => [x.key, x.label])
-)
 
 export interface ContentProps {
   mode: Mode
@@ -105,24 +102,20 @@ export function AnalisisContent({
   compareLabel,
   topik,
 }: ContentProps) {
-  // Horizontal: total rentang vs rentang tahun lalu. Vertikal: tahun terakhir vs tahun sebelumnya.
   const cells = table.grandTotal.cells
-  const current =
-    mode === "horizontal" ? table.grandTotal.total : cells[cells.length - 1]
-  const previous =
-    mode === "horizontal" ? previousTotal : (cells.at(-2) ?? null)
+  const { rajal, ranap } = kpiTotals({
+    mode,
+    table,
+    ranapTable,
+    previousTotal,
+    previousRanapTotal,
+  })
+  const { current, previous } = rajal
   const change = (k: (c: Cell) => number) =>
     previous ? pctChange(k(current), k(previous)) : null
   const currentTotal = totalOf(current)
-  // Rawat inap: sama seperti rawat jalan, horizontal = total rentang, vertikal = tahun terakhir.
-  const ranapCells = ranapTable.grandTotal.cells
-  const ranapNow = totalOf(
-    mode === "horizontal"
-      ? ranapTable.grandTotal.total
-      : ranapCells[ranapCells.length - 1]
-  )
-  const ranapPrev =
-    mode === "horizontal" ? previousRanapTotal : (ranapCells.at(-2) ?? null)
+  const ranapNow = totalOf(ranap.current)
+  const ranapPrev = ranap.previous
   const ranapChange = ranapPrev ? pctChange(ranapNow, totalOf(ranapPrev)) : null
   const hint = previous ? `${periodLabel}, ${compareLabel}` : periodLabel
   const share = (n: number) =>
@@ -268,29 +261,6 @@ export function AnalisisContent({
               table={table}
               columns={columns.map((c) => c.toUpperCase())}
               title={`Kunjungan per Poli & Dokter · ${periodLabel}`}
-              actions={
-                <button
-                  type="button"
-                  onClick={() => {
-                    const title = `ANALISIS ${mode.toUpperCase()} KUNJUNGAN KLINIK UTAMA SYAMSINAR MAROS`
-                    const html = pivotToExcelHtml(
-                      table,
-                      columns.map((c) => c.toUpperCase()),
-                      title,
-                      `${periodLabel} · ${scope}`
-                    )
-                    const slug = `${mode}-${periodLabel}-${scope}`.replace(
-                      /[^\w-]+/g,
-                      "_"
-                    )
-                    downloadExcel(html, `analisis-kunjungan-${slug}.xls`)
-                  }}
-                  className="flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground hover:bg-primary/90"
-                >
-                  <Download className="size-3.5" />
-                  Unduh Excel
-                </button>
-              }
             />
             <AnalysisSummary
               items={pivotSummary(table, columns, lastPartial)}
@@ -484,12 +454,10 @@ function PivotView({
   table,
   columns,
   title,
-  actions,
 }: {
   table: PivotTable
   columns: string[]
   title: string
-  actions: React.ReactNode
 }) {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
   const toggle = (label: string) =>
@@ -530,7 +498,6 @@ function PivotView({
           />
           {allClosed ? "Buka semua" : "Tutup semua"}
         </button>
-        {actions}
       </div>
       <TopScrollTable>
         <TableHeader className="sticky top-0 z-20 bg-muted shadow-[0_1px_0_var(--border)] [&_th]:h-9 [&_th]:text-[10px] [&_th]:font-bold [&_th]:tracking-[0.6px] [&_th]:text-muted-foreground">

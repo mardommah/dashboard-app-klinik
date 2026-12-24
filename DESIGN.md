@@ -135,7 +135,7 @@ Menggantikan header gradient lama (`dashboard-header.tsx` + header di `routes/an
 
 | Komponen | Spesifikasi |
 |---|---|
-| **PageHeader** | Judul 24/700 + subjudul 13 `muted` berisi periode & waktu update. Kanan: aksi sekunder (outline) + satu aksi utama `brand` (Export Excel). |
+| **PageHeader** | Judul 24/700 + subjudul 13 `muted` berisi periode & waktu update. Kanan: aksi sekunder (outline) + satu aksi utama `brand`. Halaman analisis: *Unduh PDF* (outline) + *Unduh Excel* (`brand`). |
 | **KpiStrip / KpiCell** | Satu kartu, sel `fill`, divider kiri 1px. Label 12 `muted` (opsional dot warna kategori) → nilai + `ChangeBadge` → hint 11. Ganti `kpi-tile.tsx` (kartu terpisah). |
 | **ChangeBadge** | pill, `+x,x%` hijau / `−x,x%` merah, bg alpha 8%. |
 | **Card** | `surface`, border, radius 12, padding 20. Header: judul 15/700 + sub 12 `muted`; kanan: Tabs / icon button (maximize, download). |
@@ -178,7 +178,7 @@ Konten:
 - *Horizontal*: **Kunjungan per bulan** grouped bar tahun ini vs tahun lalu (abu `#C4CCDD`). *Vertikal*: **Kunjungan bulan X per tahun** stacked BPJS/Umum/Lainnya, tahun terakhir opacity 100% (lainnya 55%), label total + growth YoY.
 - Ranking poli (420px) dengan delta.
 - 3 RankList: kecamatan, faskes perujuk, obat.
-- **Tabel pivot Poli & Dokter**: kolom = periode (Horizontal: bulan; Vertikal: tahun) + TOTAL, masing-masing sub-kolom **BPJS / UMUM** (warna kategori di header), kolom TOTAL akhir. Baris poli bg `#F6F7FA` + aksen kiri 2px `brand` + chevron buka/tutup; baris dokter indent 32 `muted`; footer TOTAL SELURUHNYA `brand-dark` teks putih. Aksi: *Tutup semua*, *Unduh Excel*. Di bawahnya **Hasil analisis singkat** (dihitung dari tabel).
+- **Tabel pivot Poli & Dokter**: kolom = periode (Horizontal: bulan; Vertikal: tahun) + TOTAL, masing-masing sub-kolom **BPJS / UMUM** (warna kategori di header), kolom TOTAL akhir. Baris poli bg `#F6F7FA` + aksen kiri 2px `brand` + chevron buka/tutup; baris dokter indent 32 `muted`; footer TOTAL SELURUHNYA `brand-dark` teks putih. Aksi: *Tutup semua* (unduhan ada di PageHeader). Di bawahnya **Hasil analisis singkat** (dihitung dari tabel).
 
 File: `03-analisis-kunjungan-horizontal.png`, `04-analisis-kunjungan-vertikal.png`.
 

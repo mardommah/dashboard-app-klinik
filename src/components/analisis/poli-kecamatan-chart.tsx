@@ -8,6 +8,8 @@ import {
   ChartTooltipContent,
 } from "@/components/ui/chart"
 import type { ChartConfig } from "@/components/ui/chart"
+import { poliKecamatanMatrix } from "@/lib/analisis"
+import type { PoliKecamatanRow } from "@/lib/analisis"
 import { fmt } from "@/components/analisis/format"
 
 // 5 kecamatan: skala navy (sekuensial, urut terbanyak); Lainnya abu muda supaya tidak mendominasi.
@@ -17,11 +19,9 @@ const COLORS = ["var(--seq-1)", "var(--seq-2)", "var(--seq-3)", "var(--seq-4)", 
 export function PoliKecamatanChart({
   rows,
 }: {
-  rows: { poli: string; kecamatan: string; jumlah: number }[]
+  rows: PoliKecamatanRow[]
 }) {
-  const perKec = new Map<string, number>()
-  for (const r of rows) perKec.set(r.kecamatan, (perKec.get(r.kecamatan) ?? 0) + r.jumlah)
-  const top = [...perKec].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k]) => k)
+  const { top, rows: perPoli } = poliKecamatanMatrix(rows, COLORS.length)
 
   // key s0..s5: nama kecamatan bisa berisi spasi, tidak valid utk nama CSS var warna.
   const config: ChartConfig = Object.fromEntries(
@@ -29,16 +29,13 @@ export function PoliKecamatanChart({
   )
   config.s5 = { label: "Lainnya", color: "#C4CCDD" }
 
-  const byPoli = new Map<string, Record<string, number | string>>()
-  for (const r of rows) {
-    const d = byPoli.get(r.poli) ?? { poli: r.poli, total: 0 }
-    const i = top.indexOf(r.kecamatan)
-    const key = i < 0 ? "s5" : `s${i}`
-    d[key] = Number(d[key] ?? 0) + r.jumlah
-    d.total = Number(d.total) + r.jumlah
-    byPoli.set(r.poli, d)
-  }
-  const data = [...byPoli.values()].sort((a, b) => Number(b.total) - Number(a.total))
+  const data = perPoli.map(({ poli, counts, total }) => ({
+    poli,
+    total,
+    ...Object.fromEntries(
+      counts.map((n, i) => [i < top.length ? `s${i}` : "s5", n])
+    ),
+  }))
   const keys = Object.keys(config)
 
   return (

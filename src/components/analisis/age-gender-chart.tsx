@@ -21,7 +21,7 @@ import {
   ChartTooltipContent,
 } from "@/components/ui/chart"
 import type { ChartConfig } from "@/components/ui/chart"
-import { KELOMPOK_UMUR } from "@/lib/analisis"
+import { umurPerGender } from "@/lib/analisis"
 import type { UmurGenderRow } from "@/lib/analisis"
 import { cn } from "@/lib/utils"
 import { fmt, pct, fmtPct } from "@/components/analisis/format"
@@ -58,19 +58,8 @@ export function AgeGenderChart({
 }) {
   const [type, setType] = useState<ChartType>("bar")
   const [showTrend, setShowTrend] = useState(false)
-  const sum = (kelompok: string, jk: string) =>
-    rows
-      .filter((r) => r.kelompok === kelompok && r.jk === jk)
-      .reduce((a, r) => a + r.jumlah, 0)
-  const data = KELOMPOK_UMUR.map((k) => ({
-    kelompok: k,
-    L: sum(k, "L"),
-    P: sum(k, "P"),
-  }))
+  const { groups: data, invalid } = umurPerGender(rows)
   const grand = data.reduce((a, d) => a + d.L + d.P, 0)
-  const invalid = rows
-    .filter((r) => r.kelompok === "Tidak valid")
-    .reduce((a, r) => a + r.jumlah, 0)
   const top = data.reduce(
     (best, d) => (d.L + d.P > best.L + best.P ? d : best),
     data[0]

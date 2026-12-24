@@ -309,3 +309,92 @@ export function fullColumnLabel(label: string): string {
     month ?? (q ? `${q[1] === "Q" ? "Kuartal" : "Semester"} ${q[2]}` : head)
   return [full, ...rest].join(" ")
 }
+
+export const GENDER_LABEL: Record<string, string> = {
+  L: "Laki-laki",
+  P: "Perempuan",
+}
+
+export const FARMASI_LABEL: Record<string, string> = {
+  Poliklinik: "Poliklinik",
+  IGD: "IGD",
+  RInap: "R.Inap",
+  Langsung: "Langsung",
+}
+
+/** Angka KPI + pembandingnya. Horizontal: total rentang vs rentang tahun lalu.
+ * Vertikal: tahun terakhir vs tahun sebelumnya. Dipakai kartu KPI & laporan unduhan. */
+export function kpiTotals({
+  mode,
+  table,
+  ranapTable,
+  previousTotal,
+  previousRanapTotal,
+}: {
+  mode: "horizontal" | "vertikal"
+  table: PivotTable
+  ranapTable: PivotTable
+  previousTotal: Cell | null
+  previousRanapTotal: Cell | null
+}) {
+  const pick = (t: PivotTable, previous: Cell | null) => {
+    const { cells, total } = t.grandTotal
+    return mode === "horizontal"
+      ? { current: total, previous }
+      : { current: cells[cells.length - 1], previous: cells.at(-2) ?? null }
+  }
+  return {
+    rajal: pick(table, previousTotal),
+    ranap: pick(ranapTable, previousRanapTotal),
+  }
+}
+
+/** Jumlah L & P per kelompok umur; umur tidak wajar dihitung terpisah. */
+export function umurPerGender(rows: UmurGenderRow[]) {
+  const sum = (kelompok: string, jk?: string) =>
+    rows
+      .filter((r) => r.kelompok === kelompok && (!jk || r.jk === jk))
+      .reduce((a, r) => a + r.jumlah, 0)
+  return {
+    groups: KELOMPOK_UMUR.map((k) => ({
+      kelompok: k,
+      L: sum(k, "L"),
+      P: sum(k, "P"),
+    })),
+    invalid: sum("Tidak valid"),
+  }
+}
+
+export interface PoliKecamatanRow {
+  poli: string
+  kecamatan: string
+  jumlah: number
+}
+
+/** Poli x kecamatan: `limit` kecamatan terbanyak, sisanya jadi satu kolom terakhir (Lainnya). */
+export function poliKecamatanMatrix(rows: PoliKecamatanRow[], limit = 5) {
+  const perKec = new Map<string, number>()
+  for (const r of rows)
+    perKec.set(r.kecamatan, (perKec.get(r.kecamatan) ?? 0) + r.jumlah)
+  const top = [...perKec]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, limit)
+    .map(([k]) => k)
+
+  const byPoli = new Map<
+    string,
+    { poli: string; counts: number[]; total: number }
+  >()
+  for (const r of rows) {
+    const d = byPoli.get(r.poli) ?? {
+      poli: r.poli,
+      counts: Array<number>(top.length + 1).fill(0),
+      total: 0,
+    }
+    byPoli.set(r.poli, d)
+    const i = top.indexOf(r.kecamatan)
+    d.counts[i < 0 ? top.length : i] += r.jumlah
+    d.total += r.jumlah
+  }
+  return { top, rows: [...byPoli.values()].sort((a, b) => b.total - a.total) }
+}

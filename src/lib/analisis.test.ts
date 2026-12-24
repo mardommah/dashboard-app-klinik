@@ -168,29 +168,6 @@ describe("rate limit login", () => {
   })
 })
 
-describe("export excel", () => {
-  it("header bertingkat, total & escape HTML", async () => {
-    const { pivotToExcelHtml } = await import("@/lib/export-excel")
-    const t = pivotKunjungan(
-      [
-        {
-          idx: 0,
-          nm_poli: "POLI <A&B>",
-          nm_dokter: "dr. X",
-          bayar: "BPJS",
-          jumlah: 4,
-        },
-      ],
-      2
-    )
-    const html = pivotToExcelHtml(t, ["JAN", "FEB"], "Judul", "Sub")
-    expect(html).toContain('<th colspan="2"')
-    expect(html).toContain("POLI &lt;A&amp;B&gt;")
-    expect(html).toContain("TOTAL SELURUHNYA")
-    expect(html.match(/<th [^>]*>BPJS<\/th>/g)).toHaveLength(3)
-  })
-})
-
 describe("insight", () => {
   it("trend: abaikan kolom berjalan & sebut dominasi", async () => {
     const { trendInsight } = await import("@/lib/insight")
