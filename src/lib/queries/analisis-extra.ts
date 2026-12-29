@@ -191,7 +191,7 @@ export async function perujukPerRange(
        and bridging_sep.kdppkrujukan <> ?
      group by idx, kode, nama
      having idx is not null`,
-    [...c.params, ...outerBounds(ranges), KD_PPK_KLINIK, ...s.params]
+    [...c.params, ...outerBounds(ranges), ...s.params, KD_PPK_KLINIK]
   )
   return rows.map((r) => ({ ...r, jumlah: Number(r.jumlah) }))
 }
