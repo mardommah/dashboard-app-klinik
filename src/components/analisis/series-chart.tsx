@@ -41,6 +41,7 @@ export function SeriesChart({
   showYAxis,
   trend,
   trendFitCount,
+  hideLegend,
 }: {
   type: ChartType
   config: ChartConfig
@@ -51,6 +52,7 @@ export function SeriesChart({
   showYAxis?: boolean
   trend?: boolean // tampilkan garis tren linear atas total semua seri
   trendFitCount?: number // jumlah titik awal yang dipakai menghitung tren (kolom berjalan dikecualikan)
+  hideLegend?: boolean // legenda sudah digambar pemanggil
 }) {
   if (type === "pie") {
     const totals = keys.map((k) => ({
@@ -76,7 +78,9 @@ export function SeriesChart({
             ))}
             {pieCenter(grand, "total")}
           </Pie>
-          <ChartLegend content={<ChartLegendContent nameKey="key" />} />
+          {!hideLegend && (
+            <ChartLegend content={<ChartLegendContent nameKey="key" />} />
+          )}
         </PieChart>
       </ChartContainer>
     )
@@ -116,7 +120,7 @@ export function SeriesChart({
         />
       )}
       <ChartTooltip content={<ChartTooltipContent />} />
-      <ChartLegend content={<ChartLegendContent />} />
+      {!hideLegend && <ChartLegend content={<ChartLegendContent />} />}
     </>
   )
 

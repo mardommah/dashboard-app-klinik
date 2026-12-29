@@ -339,6 +339,8 @@ export function AnalisisContent({
             <TopItemsChart
               title="Top Faskes Perujuk (SEP BPJS)"
               items={extra.perujuk}
+              chartTop={10}
+              legendValues
               insight={[
                 ...topListInsight(extra.perujuk, "kunjungan"),
                 ...changeInsight(
@@ -682,7 +684,21 @@ const TOP_COLORS = [
   "var(--chart-homecare)",
 ]
 
-/** Daftar top-N (tampilan awal) atau diagram (5 teratas + Lainnya, bisa ganti jenis & perbesar). */
+// 10 item: tanpa abu-abu, supaya tidak tertukar dgn "Lainnya".
+const TOP10_COLORS = [
+  "var(--chart-bpjs)",
+  "var(--chart-inhealth)",
+  "var(--chart-umum)",
+  "var(--chart-lab)",
+  "var(--chart-homecare)",
+  "#17a2c4",
+  "#9a6b3f",
+  "var(--chart-gender-p)",
+  "#86b017",
+  "#b04fc4",
+]
+
+/** Daftar top-N (tampilan awal) atau diagram (`chartTop` teratas + Lainnya, bisa ganti jenis & perbesar). */
 function TopItemsChart({
   title,
   items,
@@ -690,6 +706,8 @@ function TopItemsChart({
   columns,
   unit,
   lastPartial,
+  chartTop = 5,
+  legendValues,
 }: {
   title: string
   items: TopItem[]
@@ -697,24 +715,27 @@ function TopItemsChart({
   columns: string[]
   unit: string
   lastPartial: boolean
+  chartTop?: 5 | 10 // jumlah item di diagram, sisanya jadi "Lainnya"
+  legendValues?: boolean
 }) {
-  const top = items.slice(0, 5)
-  const rest = items.slice(5)
-  // key s0..s5: nama asli bisa berisi spasi/titik, tidak valid utk nama CSS var warna.
+  const colors = chartTop === 10 ? TOP10_COLORS : TOP_COLORS
+  const top = items.slice(0, chartTop)
+  const rest = items.slice(chartTop)
+  // key s0..sN: nama asli bisa berisi spasi/titik, tidak valid utk nama CSS var warna.
   const series = top.map((it, i) => ({
     key: `s${i}`,
     label: it.nama,
-    color: TOP_COLORS[i],
+    color: colors[i],
   }))
   const chartItems: TopItem[] = top.map((it, i) => ({ ...it, kode: `s${i}` }))
   if (rest.length) {
     series.push({
-      key: "s5",
+      key: `s${chartTop}`,
       label: "Lainnya",
       color: "var(--muted-foreground)",
     })
     chartItems.push({
-      kode: "s5",
+      kode: `s${chartTop}`,
       nama: "Lainnya",
       counts: columns.map((_, c) =>
         rest.reduce((a, it) => a + (it.counts[c] ?? 0), 0)
@@ -757,6 +778,7 @@ function TopItemsChart({
   return (
     <StackChart
       headerExtra={toggle}
+      legendValues={legendValues}
       title={title}
       columns={columns}
       series={series}

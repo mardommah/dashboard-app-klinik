@@ -28,6 +28,7 @@ export function StackChart({
   lastPartial = false,
   extra,
   headerExtra,
+  legendValues = false,
 }: {
   title: string
   columns: string[]
@@ -37,6 +38,7 @@ export function StackChart({
   lastPartial?: boolean // kolom terakhir belum lengkap, tidak ikut hitung tren
   extra?: React.ReactNode // mis. tombol data lengkap, di atas insight
   headerExtra?: React.ReactNode // tombol tambahan di header, mis. ganti ke tampilan daftar
+  legendValues?: boolean // satu legenda berisi nama + nilai (kartu & popup), utk seri banyak/nama panjang
 }) {
   const [type, setType] = useState<ChartType>("bar")
   const [showTrend, setShowTrend] = useState(false)
@@ -57,6 +59,25 @@ export function StackChart({
     total: items.find((it) => it.kode === s.key)?.total ?? 0,
   }))
   const grand = totals.reduce((a, t) => a + t.total, 0)
+  const valueLegend = (
+    <ul className="grid grid-cols-1 gap-x-6 gap-y-1 text-xs sm:grid-cols-2">
+      {totals.map((t) => (
+        <li key={t.key} className="flex min-w-0 items-center gap-1.5">
+          <span
+            className="size-2.5 shrink-0 rounded-[3px]"
+            style={{ background: t.color }}
+          />
+          <span className="min-w-0 flex-1 truncate" title={t.label}>
+            {t.label}
+          </span>
+          <span className="font-semibold tabular-nums">{fmt(t.total)}</span>
+          <span className="w-12 text-right text-muted-foreground tabular-nums">
+            {fmtPct(pct(t.total, grand))}
+          </span>
+        </li>
+      ))}
+    </ul>
+  )
   const controls = (
     <>
       <TrendToggle
@@ -82,43 +103,51 @@ export function StackChart({
             controls={controls}
             title={title}
             render={(cls) => (
-              <SeriesChart
-                type={type}
-                trend={showTrend}
-                trendFitCount={
-                  lastPartial ? columns.length - 1 : columns.length
-                }
-                config={config}
-                keys={series.map((s) => s.key)}
-                data={data}
-                className={cls}
-                showYAxis
-              />
+              <>
+                {legendValues && valueLegend}
+                <SeriesChart
+                  type={type}
+                  trend={showTrend}
+                  trendFitCount={
+                    lastPartial ? columns.length - 1 : columns.length
+                  }
+                  config={config}
+                  keys={series.map((s) => s.key)}
+                  data={data}
+                  className={cls}
+                  showYAxis
+                  hideLegend={legendValues}
+                />
+              </>
             )}
             footer={<InsightBox lines={insight} />}
           />
         </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        <div className="flex flex-wrap gap-4">
-          {totals.map((t) => (
-            <div key={t.key} className="flex flex-col">
-              <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                <span
-                  className="size-2 rounded-full"
-                  style={{ background: t.color }}
-                />
-                {t.label}
-              </span>
-              <span className="font-semibold tabular-nums">
-                {fmt(t.total)}{" "}
-                <span className="text-xs font-normal text-muted-foreground">
-                  {fmtPct(pct(t.total, grand))}
+        {legendValues ? (
+          valueLegend
+        ) : (
+          <div className="flex flex-wrap gap-4">
+            {totals.map((t) => (
+              <div key={t.key} className="flex flex-col">
+                <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                  <span
+                    className="size-2 rounded-full"
+                    style={{ background: t.color }}
+                  />
+                  {t.label}
                 </span>
-              </span>
-            </div>
-          ))}
-        </div>
+                <span className="font-semibold tabular-nums">
+                  {fmt(t.total)}{" "}
+                  <span className="text-xs font-normal text-muted-foreground">
+                    {fmtPct(pct(t.total, grand))}
+                  </span>
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
         <SeriesChart
           type={type}
           trend={showTrend}
@@ -127,6 +156,7 @@ export function StackChart({
           keys={series.map((s) => s.key)}
           data={data}
           className="aspect-auto h-48 w-full"
+          hideLegend={legendValues}
         />
         {extra}
         <InsightBox lines={insight} />
