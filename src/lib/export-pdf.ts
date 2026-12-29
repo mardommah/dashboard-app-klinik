@@ -5,6 +5,8 @@ import type { Report, ReportRow, ReportTable } from "@/lib/report"
 export const PDF_MAX_ROWS = 50 // daftar panjang (obat, diagnosa) dipotong; data lengkap ada di Excel
 const MAX_VALUE_COLUMNS = 14 // muat di A4 landscape
 
+const CHART_MM = 0.205 // mm per px layar: dua kartu setengah lebar muat berdampingan
+
 const NAVY: [number, number, number] = [27, 42, 78]
 const MUTED: [number, number, number] = [100, 110, 130]
 const ROW_STYLE: Record<NonNullable<ReportRow["kind"]>, CellDef["styles"]> = {
@@ -124,6 +126,46 @@ export async function toPdf(report: Report, printedAt = new Date()) {
   y = write(report.title, y + 3, 16, true)
   doc.setTextColor(...MUTED)
   y = write(report.subtitle, y, 9) + 5
+
+  // Diagram mengalir kiri ke kanan, pindah baris/halaman kalau tidak muat.
+  let x = margin
+  let rowBottom = y
+  for (const c of report.charts ?? []) {
+    const scale = Math.min(
+      CHART_MM,
+      textWidth / c.width,
+      (pageHeight - margin * 2 - 20) / c.height
+    )
+    const [w, h] = [c.width * scale, c.height * scale]
+    if (x > margin && x + w > pageWidth - margin + 0.5) {
+      x = margin
+      y = rowBottom
+    }
+    if (y + h + 4 > pageHeight - 14) {
+      doc.addPage()
+      x = margin
+      y = margin + 5
+      rowBottom = y
+    }
+    doc
+      .setFont("helvetica", "bold")
+      .setFontSize(10)
+      .setTextColor(...NAVY)
+    doc.text((doc.splitTextToSize(c.title, w) as string[])[0], x, y)
+    doc.addImage(
+      new Uint8Array(c.png),
+      "PNG",
+      x,
+      y + 2,
+      w,
+      h,
+      undefined,
+      "FAST"
+    )
+    x += w + 6
+    rowBottom = Math.max(rowBottom, y + h + 10)
+  }
+  y = rowBottom
 
   for (const t of report.tables.map(limitRows).flatMap(splitColumns)) {
     // Judul jangan terpisah dari tabelnya di ujung halaman.

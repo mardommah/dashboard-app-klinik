@@ -22,8 +22,8 @@ import {
 import type { ChartConfig } from "@/components/ui/chart"
 import { fmt } from "@/components/analisis/format"
 import type { ChartType } from "@/components/analisis/chart-controls"
+import { PointValues } from "@/components/analisis/point-values"
 import {
-  makeLabelResolver,
   trendLines,
   withTrend,
   trendConfig,
@@ -71,7 +71,7 @@ export function SeriesChart({
             dataKey="value"
             nameKey="key"
             {...pieLook}
-            label={pieLabel(grand)}
+            label={pieLabel(grand, { showValue: true, minShare: 0.02 })}
           >
             {totals.map((t) => (
               <PieCell key={t.key} fill={`var(--color-${t.key})`} />
@@ -104,9 +104,6 @@ export function SeriesChart({
     ...trendConfig(trendSeries),
   }
 
-  const labelFor = makeLabelResolver(data.length)
-  // >2 garis/area: label angka tiap titik saling tumpuk, nilai cukup lewat tooltip.
-  const pointLabels = keys.length <= 2
   const axes = (
     <>
       <CartesianGrid vertical={false} strokeDasharray="3 3" />
@@ -130,8 +127,8 @@ export function SeriesChart({
         data={chartData}
         margin={{
           top: showTotal && type === "bar" ? 20 : 12,
-          left: 4,
-          right: 12,
+          left: showYAxis || type === "bar" ? 4 : 16, // ruang label sumbu X pertama
+          right: type === "line" ? 32 : 12, // ruang angka titik terakhir
         }}
       >
         {axes}
@@ -144,11 +141,7 @@ export function SeriesChart({
               stroke={`var(--color-${k})`}
               strokeWidth={2}
               dot={{ r: 3 }}
-            >
-              {pointLabels && (
-                <LabelList dataKey={k} content={labelFor(k)} />
-              )}
-            </Line>
+            />
           ) : type === "area" ? (
             <Area
               key={k}
@@ -158,11 +151,7 @@ export function SeriesChart({
               stroke={`var(--color-${k})`}
               fill={`var(--color-${k})`}
               fillOpacity={0.35}
-            >
-              {pointLabels && (
-                <LabelList dataKey={k} content={labelFor(k)} />
-              )}
-            </Area>
+            />
           ) : (
             <Bar
               key={k}
@@ -184,6 +173,7 @@ export function SeriesChart({
           )
         )}
         {renderTrendLines(trendSeries)}
+        <PointValues data={data} keys={keys} stacked={type !== "line"} />
       </ComposedChart>
     </ChartContainer>
   )

@@ -39,7 +39,7 @@ export function PoliKecamatanChart({
   const keys = Object.keys(config)
 
   return (
-    <Card>
+    <Card data-export-chart="Asal Kecamatan Pasien per Poli · Rawat Jalan">
       <CardHeader>
         <CardTitle className="text-[15px] font-bold">Asal Kecamatan Pasien per Poli · Rawat Jalan</CardTitle>
         <CardDescription>5 kecamatan terbanyak, sisanya digabung "Lainnya"</CardDescription>
@@ -77,6 +77,27 @@ export function PoliKecamatanChart({
                   fill={`var(--color-${k})`}
                   radius={i === keys.length - 1 ? [0, 3, 3, 0] : 0}
                 >
+                  <LabelList
+                    dataKey={k}
+                    content={({ x, y, width, height, value }) => {
+                      const text = fmt(Number(value))
+                      // Potongan terlalu sempit untuk angkanya: cukup lewat tooltip.
+                      if (!Number(value) || Number(width) < text.length * 6 + 4)
+                        return null
+                      return (
+                        <text
+                          x={Number(x) + Number(width) / 2}
+                          y={Number(y) + Number(height) / 2}
+                          textAnchor="middle"
+                          dominantBaseline="central"
+                          fontSize={10}
+                          fill={i < 3 ? "#ffffff" : "#1e3470"}
+                        >
+                          {text}
+                        </text>
+                      )
+                    }}
+                  />
                   {i === keys.length - 1 && (
                     <LabelList
                       dataKey="total"

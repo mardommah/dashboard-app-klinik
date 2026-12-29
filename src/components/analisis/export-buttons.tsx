@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { FileSpreadsheet, FileText, LoaderCircle } from "lucide-react"
+import { captureCharts } from "@/lib/chart-capture"
 import { downloadExcel } from "@/lib/export-excel"
 import { downloadPdf } from "@/lib/export-pdf"
 import type { Report } from "@/lib/report"
@@ -36,7 +37,8 @@ export function ExportButtons({
     setBusy(format.key)
     setFailed(false)
     try {
-      await format.download(getReport())
+      const report = getReport()
+      await format.download({ ...report, charts: await captureCharts() })
     } catch (e) {
       console.error("Gagal membuat file unduhan", e)
       setFailed(true)

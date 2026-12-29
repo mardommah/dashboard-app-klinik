@@ -1,5 +1,5 @@
 import type { Cell, CellObject, Row } from "write-excel-file/browser"
-import type { Report, ReportRow, ReportTable } from "@/lib/report"
+import type { Report, ReportChart, ReportRow, ReportTable } from "@/lib/report"
 
 // Font ditulis eksplisit: tanpa ini sel tebal memakai font lain dari sel biasa.
 export const EXCEL_OPTIONS = { fontFamily: "Calibri", fontSize: 11 }
@@ -65,9 +65,41 @@ function bodyRow(t: ReportTable, row: ReportRow): Row {
   ]
 }
 
-/** Satu sheet per tabel: judul, keterangan, header (beku saat digulir), lalu data. */
+// Tinggi baris sheet Diagram ditulis eksplisit: bawaan tiap aplikasi beda, gambar bisa menutupi judul.
+const ROW_PX = 20
+const ROW_PT = 15
+
+/** Sheet berisi semua diagram, disusun ke bawah dengan judul di atas masing-masing. */
+export function chartSheet(charts: ReportChart[]) {
+  const data: Row[] = []
+  const images = charts.map((c) => {
+    data.push([{ value: c.title, fontWeight: "bold", height: ROW_PT }])
+    const image = {
+      content: c.png,
+      contentType: "image/png",
+      width: c.width,
+      height: c.height,
+      dpi: 96,
+      anchor: { row: data.length + 1, column: 1 },
+      title: c.title,
+    }
+    const rows = Math.ceil(c.height / ROW_PX) + 2
+    for (let i = 0; i < rows; i++) data.push([{ value: "", height: ROW_PT }])
+    return image
+  })
+  return {
+    sheet: "Diagram",
+    data,
+    images,
+    columns: [{ width: 60 }],
+    stickyRowsCount: 0,
+    orientation: "landscape" as const,
+  }
+}
+
+/** Satu sheet per tabel (plus sheet Diagram setelah sheet pertama): judul, keterangan, header (beku saat digulir), lalu data. */
 export function toSheets(report: Report) {
-  return report.tables.map((t) => {
+  const sheets = report.tables.map((t) => {
     const intro: Row[] = [
       [{ value: t.title, fontWeight: "bold", fontSize: 14 }],
       [`${report.title} · ${report.subtitle}`],
@@ -92,6 +124,9 @@ export function toSheets(report: Report) {
       orientation: "landscape" as const,
     }
   })
+  return report.charts?.length
+    ? [sheets[0], chartSheet(report.charts), ...sheets.slice(1)]
+    : sheets
 }
 
 /** Unduh laporan sebagai .xlsx. Library dimuat saat tombol diklik supaya bundle halaman tetap kecil. */

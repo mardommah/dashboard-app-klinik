@@ -28,10 +28,10 @@ describe("tombol unduh", () => {
     render(<ExportButtons getReport={() => report} />)
     fireEvent.click(button("Unduh PDF"))
     await vi.waitFor(() => expect(button("Unduh Excel").disabled).toBe(false))
-    expect(downloadPdf).toHaveBeenCalledWith(report)
+    expect(downloadPdf).toHaveBeenCalledWith({ ...report, charts: [] })
     expect(downloadExcel).not.toHaveBeenCalled()
     fireEvent.click(button("Unduh Excel"))
-    await vi.waitFor(() => expect(downloadExcel).toHaveBeenCalledWith(report))
+    await vi.waitFor(() => expect(downloadExcel).toHaveBeenCalledWith({ ...report, charts: [] }))
   })
 
   it("gagal: pesan tampil & tombol aktif lagi", async () => {

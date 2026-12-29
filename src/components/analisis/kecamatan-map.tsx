@@ -53,6 +53,7 @@ export function KecamatanMap({
   const map = (className: string) => (
     <div className="relative" onMouseLeave={() => setHover(null)}>
       <svg
+        data-export-svg
         viewBox={`0 0 ${W} ${H}`}
         className={className}
         role="img"
@@ -102,6 +103,9 @@ export function KecamatanMap({
             className="pointer-events-none text-[9px] font-medium"
           >
             {s.nama}
+            <tspan x={s.center[0]} dy="1.1em" className="font-bold">
+              {fmt(total.get(s.kode) ?? 0)}
+            </tspan>
           </text>
         ))}
       </svg>
@@ -135,7 +139,7 @@ export function KecamatanMap({
   )
 
   return (
-    <Card>
+    <Card data-export-chart="Peta Kunjungan Kab. Maros · Rawat Jalan">
       <CardHeader className="flex items-center justify-between gap-2">
         <CardTitle className="text-base">
           Peta Kunjungan Kab. Maros · Rawat Jalan

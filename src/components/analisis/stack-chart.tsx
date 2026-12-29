@@ -28,7 +28,6 @@ export function StackChart({
   lastPartial = false,
   extra,
   headerExtra,
-  legendValues = false,
 }: {
   title: string
   columns: string[]
@@ -38,7 +37,6 @@ export function StackChart({
   lastPartial?: boolean // kolom terakhir belum lengkap, tidak ikut hitung tren
   extra?: React.ReactNode // mis. tombol data lengkap, di atas insight
   headerExtra?: React.ReactNode // tombol tambahan di header, mis. ganti ke tampilan daftar
-  legendValues?: boolean // satu legenda berisi nama + nilai (kartu & popup), utk seri banyak/nama panjang
 }) {
   const [type, setType] = useState<ChartType>("bar")
   const [showTrend, setShowTrend] = useState(false)
@@ -59,10 +57,15 @@ export function StackChart({
     total: items.find((it) => it.kode === s.key)?.total ?? 0,
   }))
   const grand = totals.reduce((a, t) => a + t.total, 0)
+  // Satu legenda berisi nama + nilai, dipakai di kartu & popup.
   const valueLegend = (
     <ul className="grid grid-cols-1 gap-x-6 gap-y-1 text-xs sm:grid-cols-2">
       {totals.map((t) => (
-        <li key={t.key} className="flex min-w-0 items-center gap-1.5">
+        <li
+          key={t.key}
+          data-slot="chart-legend-item"
+          className="flex min-w-0 items-center gap-1.5"
+        >
           <span
             className="size-2.5 shrink-0 rounded-[3px]"
             style={{ background: t.color }}
@@ -93,7 +96,7 @@ export function StackChart({
     </>
   )
   return (
-    <Card>
+    <Card data-export-chart={title}>
       <CardHeader className="flex items-center justify-between gap-2">
         <CardTitle className="text-base">{title}</CardTitle>
         <div className="flex items-center gap-1.5">
@@ -104,7 +107,7 @@ export function StackChart({
             title={title}
             render={(cls) => (
               <>
-                {legendValues && valueLegend}
+                {valueLegend}
                 <SeriesChart
                   type={type}
                   trend={showTrend}
@@ -116,7 +119,7 @@ export function StackChart({
                   data={data}
                   className={cls}
                   showYAxis
-                  hideLegend={legendValues}
+                  hideLegend
                 />
               </>
             )}
@@ -125,29 +128,7 @@ export function StackChart({
         </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        {legendValues ? (
-          valueLegend
-        ) : (
-          <div className="flex flex-wrap gap-4">
-            {totals.map((t) => (
-              <div key={t.key} className="flex flex-col">
-                <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                  <span
-                    className="size-2 rounded-full"
-                    style={{ background: t.color }}
-                  />
-                  {t.label}
-                </span>
-                <span className="font-semibold tabular-nums">
-                  {fmt(t.total)}{" "}
-                  <span className="text-xs font-normal text-muted-foreground">
-                    {fmtPct(pct(t.total, grand))}
-                  </span>
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
+        {valueLegend}
         <SeriesChart
           type={type}
           trend={showTrend}
@@ -155,8 +136,12 @@ export function StackChart({
           config={config}
           keys={series.map((s) => s.key)}
           data={data}
-          className="aspect-auto h-48 w-full"
-          hideLegend={legendValues}
+          className={
+            series.length > 4
+              ? "aspect-auto h-96 w-full"
+              : "aspect-auto h-72 w-full"
+          }
+          hideLegend
         />
         {extra}
         <InsightBox lines={insight} />
