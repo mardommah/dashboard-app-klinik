@@ -80,7 +80,7 @@ export function AgeGenderChart({
     </>
   )
   return (
-    <Card>
+    <Card data-export-chart={title}>
       <CardHeader className="flex items-center justify-between gap-2">
         <CardTitle className="text-base">
           {title}

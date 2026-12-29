@@ -55,7 +55,7 @@ export function TrendChart({
     </>
   )
   return (
-    <Card>
+    <Card data-export-chart={title}>
       <CardHeader className="flex items-center justify-between gap-2">
         <div>
           <CardTitle className="text-base">{title}</CardTitle>

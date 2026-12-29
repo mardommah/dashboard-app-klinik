@@ -39,11 +39,20 @@ export interface ReportTable {
   rows: ReportRow[]
 }
 
+/** Diagram yang sedang tampil di halaman, dari chart-capture.ts. */
+export interface ReportChart {
+  title: string
+  png: ArrayBuffer
+  width: number // ukuran di layar (px); gambarnya 2x lebih rapat
+  height: number
+}
+
 export interface Report {
   title: string
   subtitle: string
   filename: string // tanpa ekstensi
   tables: ReportTable[]
+  charts?: ReportChart[]
 }
 
 const ratio = (part: number, whole: number) => (whole === 0 ? 0 : part / whole)

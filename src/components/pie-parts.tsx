@@ -19,7 +19,12 @@ export function pieLabel(
   {
     nameOf,
     minShare = 0.05,
-  }: { nameOf?: (payload: any) => string; minShare?: number } = {}
+    showValue = false,
+  }: {
+    nameOf?: (payload: any) => string
+    minShare?: number
+    showValue?: boolean // jumlah + persen, tanpa nama
+  } = {}
 ) {
   const gap = nameOf ? 28 : 14 // tinggi satu label (px)
   // index irisan -> posisi label; keyed by index supaya render ulang (hover) tidak menggeser lagi
@@ -69,7 +74,7 @@ export function pieLabel(
             dy={name ? "1.2em" : "0.35em"}
             className="fill-muted-foreground"
           >
-            {name
+            {name || showValue
               ? `${fmt(value)} · ${fmtPct(pct(value, grand))}`
               : fmtPct(pct(value, grand))}
           </tspan>
@@ -85,7 +90,15 @@ export function pieCenter(total: number, caption: string) {
     <Label
       position="center"
       content={({ viewBox }) => {
-        const { cx, cy } = viewBox as { cx: number; cy: number }
+        // Anak <Pie> menerima kotak area diagram, bukan titik pusat donat.
+        const box = viewBox as {
+          x: number
+          y: number
+          width: number
+          height: number
+        }
+        const cx = box.x + box.width / 2
+        const cy = box.y + box.height / 2
         return (
           <text x={cx} y={cy} textAnchor="middle">
             <tspan

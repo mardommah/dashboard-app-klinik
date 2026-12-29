@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { pivotKunjungan } from "@/lib/analisis"
 import type { TopItem } from "@/lib/analisis"
-import { toSheets } from "@/lib/export-excel"
+import { chartSheet, toSheets } from "@/lib/export-excel"
 import { PDF_MAX_ROWS, limitRows, splitColumns, toPdf } from "@/lib/export-pdf"
 import { buildReport } from "@/lib/report"
 import type {
@@ -163,5 +163,43 @@ describe("export pdf", () => {
   it.each(TOPIKS)("%s: PDF terbentuk", async (topik) => {
     const doc = await toPdf(report(topik, 12))
     expect(doc.output().startsWith("%PDF-")).toBe(true)
+  })
+})
+
+describe("diagram di laporan", () => {
+  // PNG 1x1
+  const png = Uint8Array.from(
+    atob(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+    ),
+    (c) => c.charCodeAt(0)
+  ).buffer
+  const charts = [
+    { title: "A", png, width: 640, height: 500 },
+    { title: "B", png, width: 640, height: 500 },
+    { title: "C", png, width: 1300, height: 400 },
+  ]
+
+  it("Excel: sheet Diagram berisi semua gambar, tidak bertumpuk", async () => {
+    const sheets = toSheets({ ...report("bpjs"), charts })
+    expect(sheets[1].sheet).toBe("Diagram")
+    const { images } = chartSheet(charts)
+    expect(images).toHaveLength(3)
+    images.slice(1).forEach((img, i) => {
+      const before = images[i]
+      expect(img.anchor.row).toBeGreaterThan(
+        before.anchor.row + before.height / 20
+      )
+    })
+    const { default: write } = await import("write-excel-file/universal")
+    const blob = await write(sheets).toBlob()
+    expect(new TextDecoder().decode(await blob.arrayBuffer())).toContain(
+      "xl/media/"
+    )
+  })
+
+  it("PDF: tiap diagram jadi gambar", async () => {
+    const out = (await toPdf({ ...report("bpjs"), charts })).output()
+    expect(out).toContain("/Subtype /Image")
   })
 })
