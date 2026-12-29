@@ -2,6 +2,7 @@ import { useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import type { ChartConfig } from "@/components/ui/chart"
 import type { TopItem } from "@/lib/analisis"
+import { cn } from "@/lib/utils"
 import { fmt, pct, fmtPct } from "@/components/analisis/format"
 import type { ChartType } from "@/components/analisis/chart-controls"
 import {
@@ -10,6 +11,7 @@ import {
 } from "@/components/analisis/chart-controls"
 import { SeriesChart } from "@/components/analisis/series-chart"
 import { InsightBox } from "@/components/analisis/insight-box"
+import { useHiddenSeries } from "@/components/analisis/use-hidden-series"
 import { ChartDialog } from "@/components/analisis/chart-dialog"
 
 export interface Series {
@@ -40,6 +42,9 @@ export function StackChart({
 }) {
   const [type, setType] = useState<ChartType>("bar")
   const [showTrend, setShowTrend] = useState(false)
+  const { hidden, toggle, showAll } = useHiddenSeries()
+  const allKeys = series.map((s) => s.key)
+  const keys = allKeys.filter((k) => !hidden.has(k))
   const config: ChartConfig = Object.fromEntries(
     series.map((s) => [s.key, { label: s.label, color: s.color }])
   )
@@ -56,30 +61,59 @@ export function StackChart({
     ...s,
     total: items.find((it) => it.kode === s.key)?.total ?? 0,
   }))
-  const grand = totals.reduce((a, t) => a + t.total, 0)
-  // Satu legenda berisi nama + nilai, dipakai di kartu & popup.
+  // Persen dihitung dari seri yang tampil, sama dengan donat.
+  const grand = totals.reduce(
+    (a, t) => (hidden.has(t.key) ? a : a + t.total),
+    0
+  )
+  // Satu legenda berisi nama + nilai, dipakai di kartu & popup. Klik = sembunyikan/tampilkan.
   const valueLegend = (
-    <ul className="grid grid-cols-1 gap-x-6 gap-y-1 text-xs sm:grid-cols-2">
-      {totals.map((t) => (
-        <li
-          key={t.key}
-          data-slot="chart-legend-item"
-          className="flex min-w-0 items-center gap-1.5"
+    <div className="flex flex-col items-start gap-1">
+      <ul className="grid w-full grid-cols-1 gap-x-6 gap-y-1 text-xs sm:grid-cols-2">
+        {totals.map((t) => {
+          const isHidden = hidden.has(t.key)
+          return (
+            <li key={t.key} className="min-w-0">
+              <button
+                type="button"
+                aria-pressed={!isHidden}
+                title={`${t.label}: klik untuk ${isHidden ? "tampilkan" : "sembunyikan"}`}
+                onClick={() => toggle(t.key, allKeys)}
+                // Penanda untuk chart-capture.ts: yang disembunyikan tidak ikut legenda laporan.
+                data-slot={isHidden ? undefined : "chart-legend-item"}
+                className={cn(
+                  "flex w-full cursor-pointer items-center gap-1.5 rounded text-left hover:bg-muted",
+                  isHidden && "text-muted-foreground/60 line-through"
+                )}
+              >
+                <span
+                  className="size-2.5 shrink-0 rounded-[3px]"
+                  style={{
+                    background: isHidden ? "var(--border)" : t.color,
+                  }}
+                />
+                <span className="min-w-0 flex-1 truncate">{t.label}</span>
+                <span className="font-semibold tabular-nums">
+                  {fmt(t.total)}
+                </span>
+                <span className="w-12 text-right text-muted-foreground tabular-nums">
+                  {isHidden ? "" : fmtPct(pct(t.total, grand))}
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      {hidden.size > 0 && (
+        <button
+          type="button"
+          onClick={showAll}
+          className="text-xs font-medium text-primary hover:underline"
         >
-          <span
-            className="size-2.5 shrink-0 rounded-[3px]"
-            style={{ background: t.color }}
-          />
-          <span className="min-w-0 flex-1 truncate" title={t.label}>
-            {t.label}
-          </span>
-          <span className="font-semibold tabular-nums">{fmt(t.total)}</span>
-          <span className="w-12 text-right text-muted-foreground tabular-nums">
-            {fmtPct(pct(t.total, grand))}
-          </span>
-        </li>
-      ))}
-    </ul>
+          Tampilkan semua
+        </button>
+      )}
+    </div>
   )
   const controls = (
     <>
@@ -115,7 +149,7 @@ export function StackChart({
                     lastPartial ? columns.length - 1 : columns.length
                   }
                   config={config}
-                  keys={series.map((s) => s.key)}
+                  keys={keys}
                   data={data}
                   className={cls}
                   showYAxis
@@ -134,7 +168,7 @@ export function StackChart({
           trend={showTrend}
           trendFitCount={lastPartial ? columns.length - 1 : columns.length}
           config={config}
-          keys={series.map((s) => s.key)}
+          keys={keys}
           data={data}
           className={
             series.length > 4

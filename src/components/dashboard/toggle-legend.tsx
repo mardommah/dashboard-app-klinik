@@ -22,6 +22,12 @@ export function ToggleLegend({
           <button
             key={key}
             type="button"
+            aria-pressed={!isHidden}
+            title={
+              isHidden ? "Tampilkan di diagram" : "Sembunyikan dari diagram"
+            }
+            // Penanda untuk chart-capture.ts: yang disembunyikan tidak ikut legenda laporan.
+            data-slot={isHidden ? undefined : "chart-legend-item"}
             onClick={() => onToggle(key)}
             className={`flex cursor-pointer items-center gap-1.5 ${isHidden ? "text-muted-foreground/50 line-through" : "text-foreground"}`}
           >

@@ -15,8 +15,6 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   ChartContainer,
-  ChartLegend,
-  ChartLegendContent,
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart"
@@ -32,6 +30,8 @@ import {
 } from "@/components/analisis/chart-controls"
 import { InsightBox } from "@/components/analisis/insight-box"
 import { pieCenter, pieLabel, pieLook } from "@/components/pie-parts"
+import { ToggleLegend } from "@/components/dashboard/toggle-legend"
+import { useHiddenSeries } from "@/components/analisis/use-hidden-series"
 import { ChartDialog } from "@/components/analisis/chart-dialog"
 import {
   makeLabelResolver,
@@ -65,6 +65,32 @@ export function AgeGenderChart({
     data[0]
   )
 
+  // Donat: irisan = kelompok umur; jenis lain: seri = L & P.
+  const legendItems =
+    type === "pie"
+      ? data.map((d, i) => ({
+          key: d.kelompok,
+          label: d.kelompok,
+          colorVar: AGE_COLORS[i % AGE_COLORS.length],
+        }))
+      : [
+          { key: "L", label: "Laki-laki", colorVar: "var(--chart-gender-l)" },
+          { key: "P", label: "Perempuan", colorVar: "var(--chart-gender-p)" },
+        ]
+  const { hidden, toggle } = useHiddenSeries()
+  const legend = (
+    <ToggleLegend
+      items={legendItems}
+      hidden={hidden}
+      onToggle={(k) =>
+        toggle(
+          k,
+          legendItems.map((i) => i.key)
+        )
+      }
+    />
+  )
+
   const controls = (
     <>
       <TrendToggle
@@ -82,32 +108,38 @@ export function AgeGenderChart({
   return (
     <Card data-export-chart={title}>
       <CardHeader className="flex items-center justify-between gap-2">
-        <CardTitle className="text-base">
-          {title}
-        </CardTitle>
+        <CardTitle className="text-base">{title}</CardTitle>
         <div className="flex items-center gap-1.5">
           {controls}
           <ChartDialog
             controls={controls}
             title={title}
             render={(cls) => (
-              <AgeChart
-                type={type}
-                data={data}
-                showTrend={showTrend && type !== "pie" && type !== "pyramid"}
-                className={cls}
-              />
+              <>
+                {legend}
+                <AgeChart
+                  hidden={hidden}
+                  type={type}
+                  data={data}
+                  showTrend={showTrend && type !== "pie" && type !== "pyramid"}
+                  className={cls}
+                />
+              </>
             )}
             footer={<InsightBox lines={insight} />}
           />
         </div>
       </CardHeader>
       <CardContent className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <AgeChart
-          type={type}
-          data={data}
-          showTrend={showTrend && type !== "pie" && type !== "pyramid"}
-        />
+        <div className="flex min-w-0 flex-col gap-3">
+          {legend}
+          <AgeChart
+            hidden={hidden}
+            type={type}
+            data={data}
+            showTrend={showTrend && type !== "pie" && type !== "pyramid"}
+          />
+        </div>
         <table className="h-fit w-full text-xs">
           <thead>
             <tr className="border-b text-left text-muted-foreground">
@@ -166,26 +198,29 @@ const AGE_COLORS = [
 function AgeChart({
   type,
   data,
+  hidden,
   showTrend,
   className = "aspect-auto h-72 w-full",
 }: {
   type: ChartType
   data: { kelompok: string; L: number; P: number }[]
+  hidden: Set<string> // "L"/"P", atau nama kelompok umur untuk donat
   showTrend: boolean
   className?: string
 }) {
+  const keys = (["L", "P"] as const).filter((k) => !hidden.has(k))
   if (type === "pie") {
-    const pieData = data.map((d, i) => ({
-      key: `g${i}`,
-      kelompok: d.kelompok,
-      value: d.L + d.P,
-    }))
+    const pieData = data
+      .map((d, i) => ({
+        key: `g${i}`,
+        kelompok: d.kelompok,
+        value: d.L + d.P,
+        color: AGE_COLORS[i % AGE_COLORS.length],
+      }))
+      .filter((d) => !hidden.has(d.kelompok))
     const grand = pieData.reduce((a, d) => a + d.value, 0)
     const config: ChartConfig = Object.fromEntries(
-      pieData.map((d, i) => [
-        d.key,
-        { label: d.kelompok, color: AGE_COLORS[i % AGE_COLORS.length] },
-      ])
+      pieData.map((d) => [d.key, { label: d.kelompok, color: d.color }])
     )
     return (
       <ChartContainer config={config} className={className}>
@@ -208,7 +243,6 @@ function AgeChart({
             ))}
             {pieCenter(grand, "kunjungan")}
           </Pie>
-          <ChartLegend content={<ChartLegendContent nameKey="key" />} />
         </PieChart>
       </ChartContainer>
     )
@@ -251,8 +285,7 @@ function AgeChart({
               />
             }
           />
-          <ChartLegend content={<ChartLegendContent />} />
-          {(["L", "P"] as const).map((k) => (
+          {keys.map((k) => (
             <Bar
               key={k}
               dataKey={k}
@@ -294,11 +327,8 @@ function AgeChart({
   const trendSeries = showTrend
     ? trendLines(
         data,
-        [
-          { key: "L", label: "Laki-laki" },
-          { key: "P", label: "Perempuan" },
-        ],
-        ["L", "P"]
+        keys.map((k) => ({ key: k, label: umurConfig[k].label })),
+        keys
       )
     : []
   const labelFor = makeLabelResolver(data.length)
@@ -323,8 +353,7 @@ function AgeChart({
           tickFormatter={(v: number) => fmt(v)}
         />
         <ChartTooltip content={<ChartTooltipContent />} />
-        <ChartLegend content={<ChartLegendContent />} />
-        {(["L", "P"] as const).map((k) =>
+        {keys.map((k) =>
           type === "line" ? (
             <Line
               key={k}

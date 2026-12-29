@@ -2,14 +2,14 @@ import { Bar, BarChart, CartesianGrid, LabelList, XAxis, YAxis } from "recharts"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   ChartContainer,
-  ChartLegend,
-  ChartLegendContent,
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart"
 import type { ChartConfig } from "@/components/ui/chart"
 import { poliKecamatanMatrix } from "@/lib/analisis"
 import type { PoliKecamatanRow } from "@/lib/analisis"
+import { ToggleLegend } from "@/components/dashboard/toggle-legend"
+import { useHiddenSeries } from "@/components/analisis/use-hidden-series"
 import { fmt } from "@/components/analisis/format"
 
 // 5 kecamatan: skala navy (sekuensial, urut terbanyak); Lainnya abu muda supaya tidak mendominasi.
@@ -29,14 +29,21 @@ export function PoliKecamatanChart({
   )
   config.s5 = { label: "Lainnya", color: "#C4CCDD" }
 
-  const data = perPoli.map(({ poli, counts, total }) => ({
+  const allKeys = Object.keys(config)
+  const { hidden, toggle } = useHiddenSeries()
+  const keys = allKeys.filter((k) => !hidden.has(k))
+
+  const data = perPoli.map(({ poli, counts }) => ({
     poli,
-    total,
+    // Total hanya dari kecamatan yang ditampilkan.
+    total: counts.reduce(
+      (a, n, i) => (hidden.has(i < top.length ? `s${i}` : "s5") ? a : a + n),
+      0
+    ),
     ...Object.fromEntries(
       counts.map((n, i) => [i < top.length ? `s${i}` : "s5", n])
     ),
   }))
-  const keys = Object.keys(config)
 
   return (
     <Card data-export-chart="Asal Kecamatan Pasien per Poli · Rawat Jalan">
@@ -44,14 +51,25 @@ export function PoliKecamatanChart({
         <CardTitle className="text-[15px] font-bold">Asal Kecamatan Pasien per Poli · Rawat Jalan</CardTitle>
         <CardDescription>5 kecamatan terbanyak, sisanya digabung "Lainnya"</CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="flex flex-col gap-3">
+        {data.length > 0 && (
+          <ToggleLegend
+            items={allKeys.map((k) => ({
+              key: k,
+              label: String(config[k].label),
+              colorVar: config[k].color ?? "",
+            }))}
+            hidden={hidden}
+            onToggle={(k) => toggle(k, allKeys)}
+          />
+        )}
         {data.length === 0 ? (
           <p className="text-sm text-muted-foreground">Tidak ada data.</p>
         ) : (
           <ChartContainer
             config={config}
             className="w-full"
-            style={{ height: Math.max(160, data.length * 30 + 70) }}
+            style={{ height: Math.max(160, data.length * 30 + 40) }}
           >
             <BarChart data={data} layout="vertical" margin={{ left: 4, right: 48 }} barCategoryGap={6}>
               <CartesianGrid horizontal={false} stroke="var(--border)" />
@@ -68,7 +86,6 @@ export function PoliKecamatanChart({
                 tickFormatter={(v: string) => (v.length > 26 ? `${v.slice(0, 25)}…` : v)}
               />
               <ChartTooltip content={<ChartTooltipContent />} />
-              <ChartLegend verticalAlign="top" content={<ChartLegendContent className="pb-3" />} />
               {keys.map((k, i) => (
                 <Bar
                   key={k}
@@ -91,7 +108,7 @@ export function PoliKecamatanChart({
                           textAnchor="middle"
                           dominantBaseline="central"
                           fontSize={10}
-                          fill={i < 3 ? "#ffffff" : "#1e3470"}
+                          fill={allKeys.indexOf(k) < 3 ? "#ffffff" : "#1e3470"}
                         >
                           {text}
                         </text>
